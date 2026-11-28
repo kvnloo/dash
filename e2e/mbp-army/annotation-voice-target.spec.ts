@@ -17,6 +17,7 @@ const test = base.extend<{ voiceBroker: FixtureZ0liveBroker }>({
         DASH_NATIVE_VOICE: '1',
         DASH_Z0LIVE_BROKER: voiceBroker.origin,
         DASH_ARMY_VOICE_WEB: '1',
+        ARMY_PERSIST_SESSION: '1',
       },
     });
   },
@@ -116,26 +117,31 @@ test('annotation-voice-target: OMP chat beats a voice call bound to Hermes', asy
   expect(requests(voiceBroker, '/v1/tools/ask_z0')).toHaveLength(0);
 });
 
-test('annotation-voice-target: accepted Hermes ink stays live until spoken reply without cancel', async ({ page, bridge, voiceBroker }) => {
-  await pairedVoice(page, bridge, voiceBroker);
-  await expect(hermes(page)).toHaveCount(1);
-  await hermes(page).click({ noWaitAfter: true });
-  const title = await page.getByTestId('chat-window-pill-title').innerText();
-  await annotateHere(page);
-  await expect.poll(() => requests(voiceBroker, '/v1/realtime/session').length).toBe(1);
-  await expect(page.getByTestId('annotation-tray')).toContainText('Sending to ' + title);
-  await sendMarkedInk(page, 'C22_HERMES_SPOKEN_PROOF');
-  await expect(page.getByTestId('chat-window').getByText(/C22_HERMES_SPOKEN_PROOF/).first()).toBeVisible({ timeout: 30000 });
+test.describe('Hermes-only annotation voice', () => {
+  // This journey uses the seeded Hermes database, so it does not need the Linux OMP process.
+  if (process.platform === 'darwin') test.use({ persistSession: false });
 
-  // C08's scripted peer emits this only after it receives response.create.
-  // It must happen before the auto-started session's /end, and neither may cancel work.
-  await expect.poll(() => voiceBroker.calls().filter(transcript).length, { timeout: 30000 }).toBe(1);
-  expect(requests(voiceBroker, '/v1/tools/cancel_work')).toHaveLength(0);
-  await expect.poll(() => ended(voiceBroker).length, { timeout: 30000 }).toBe(1);
-  expect(requests(voiceBroker, '/v1/tools/cancel_work')).toHaveLength(0);
-  const ordered = voiceBroker.calls();
-  const playedAt = ordered.findIndex(transcript);
-  const endedAt = ordered.findIndex(call => ended(voiceBroker).includes(call));
-  expect(playedAt).toBeGreaterThanOrEqual(0);
-  expect(endedAt).toBeGreaterThan(playedAt);
+  test('annotation-voice-target: accepted Hermes ink stays live until spoken reply without cancel', async ({ page, bridge, voiceBroker }) => {
+    await pairedVoice(page, bridge, voiceBroker);
+    await expect(hermes(page)).toHaveCount(1);
+    await hermes(page).click({ noWaitAfter: true });
+    const title = await page.getByTestId('chat-window-pill-title').innerText();
+    await annotateHere(page);
+    await expect.poll(() => requests(voiceBroker, '/v1/realtime/session').length).toBe(1);
+    await expect(page.getByTestId('annotation-tray')).toContainText('Sending to ' + title);
+    await sendMarkedInk(page, 'C22_HERMES_SPOKEN_PROOF');
+    await expect(page.getByTestId('chat-window').getByText(/C22_HERMES_SPOKEN_PROOF/).first()).toBeVisible({ timeout: 30000 });
+
+    // C08's scripted peer emits this only after it receives response.create.
+    // It must happen before the auto-started session's /end, and neither may cancel work.
+    await expect.poll(() => voiceBroker.calls().filter(transcript).length, { timeout: 30000 }).toBe(1);
+    expect(requests(voiceBroker, '/v1/tools/cancel_work')).toHaveLength(0);
+    await expect.poll(() => ended(voiceBroker).length, { timeout: 30000 }).toBe(1);
+    expect(requests(voiceBroker, '/v1/tools/cancel_work')).toHaveLength(0);
+    const ordered = voiceBroker.calls();
+    const playedAt = ordered.findIndex(transcript);
+    const endedAt = ordered.findIndex(call => ended(voiceBroker).includes(call));
+    expect(playedAt).toBeGreaterThanOrEqual(0);
+    expect(endedAt).toBeGreaterThan(playedAt);
+  });
 });

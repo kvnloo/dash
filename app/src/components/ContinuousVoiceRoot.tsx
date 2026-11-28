@@ -267,7 +267,7 @@ export function ContinuousVoiceRoot({ children }: { children: ReactNode }): Reac
       },
         captureReleased: () => { releaseWhenStopped(); if (releaseMic.current === releaseWhenStopped) releaseMic.current = undefined; },
         transcriptionOnly: turboCapture !== undefined,
-        holdIntent: () => annotate.get().active,
+        holdIntent: () => automatic && annotate.get().active,
         finalDrained: turnId => {
           if (!pendingFinals.current.delete(turnId)) return;
           successfulAnnotation.current = true;
@@ -302,7 +302,10 @@ export function ContinuousVoiceRoot({ children }: { children: ReactNode }): Reac
         },
         cursor: { read: async () => { const raw = await AsyncStorage.getItem(cursorKey); return raw !== null && /^\d+$/.test(raw) ? Number(raw) : null; }, write: value => AsyncStorage.setItem(cursorKey, String(value)) },
         transcript: (id, text, start, end) => {
-          if (annotate.get().active) { if (annotate.get().turboTarget === turboCapture) addSegment({ id, text, start, end, source: "voice" }); }
+          const draft = annotate.get();
+          if (draft.active) {
+            if (automatic && draft.turboTarget === turboCapture) addSegment({ id, text, start, end, source: "voice" });
+          }
           else hearLearnTopic(id, text);
         } });
       call.current = controller;

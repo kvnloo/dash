@@ -32,7 +32,7 @@ test("live voice bubble follows the call, opens focus and hides for annotation",
     Object.defineProperty(window, "__dashVoiceArmy", {
       value: { ...tokens, identity: { credentialId: "cred_armyorb0001" } }, configurable: true,
     });
-    Object.defineProperty(window, "__dashVoiceSay", { value: "ARMY voice hello", configurable: true });
+    Object.defineProperty(window, "__dashVoiceScripted", { value: true, configurable: true });
   }, { dash, z0live });
   await pair(page, bridge);
   const hermes = page.getByTestId("chats-pane").locator('[data-testid^="chat-row-"]')
@@ -81,7 +81,12 @@ test("live voice bubble follows the call, opens focus and hides for annotation",
   };
   await expect.poll(async () => shownInOrder(await recorded()), { timeout: 15000, message: "the orb shows Connecting while the call connects" }).toBeGreaterThanOrEqual(1);
   await expect(orb, "orb is on screen: connecting").toBeVisible();
+  const speak = async (text: string) => {
+    await expect.poll(() => page.evaluate(() => typeof window.__dashVoiceUtter)).toBe("function");
+    await page.evaluate(words => window.__dashVoiceUtter?.(words), text);
+  };
   releaseAnswer();
+  await speak("ARMY voice hello");
   await expect.poll(async () => shownInOrder(await recorded()), { timeout: 20000, message: "the orb follows every voice phase in order" }).toBe(phases.length);
   await expect(orb, "orb is on screen: listening").toBeVisible();
   const drawing = await orb.getByTestId("agent-orb").boundingBox();
@@ -106,7 +111,28 @@ test("live voice bubble follows the call, opens focus and hides for annotation",
   await page.getByRole("button", { name: "Annotate this screen" }).click({ noWaitAfter: true });
   await expect(page.getByLabel("Annotation mode on", { exact: true })).toBeVisible();
   await expect(orb).toHaveCount(0);
+  const pen = await page.context().newCDPSession(page);
+  try {
+    await pen.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 80, y: 400, button: "left", buttons: 1, clickCount: 1, pointerType: "pen" });
+    await pen.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 260, y: 440, button: "left", buttons: 1, pointerType: "pen" });
+    await pen.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 260, y: 440, button: "left", buttons: 0, clickCount: 1, pointerType: "pen" });
+  } finally {
+    await pen.detach();
+  }
+  await expect(page.getByRole("button", { name: "Send annotation" })).toBeEnabled();
+  await speak("ARMY voice while drawing");
+  const asks = () => voiceBroker.calls().filter(call => call.method === "POST" && call.path === "/v1/tools/ask_z0");
+  await expect.poll(() => asks().map(call => call.body)).toEqual([
+    expect.objectContaining({ arguments: { question: "ARMY voice hello" } }),
+    expect.objectContaining({ arguments: { question: "ARMY voice while drawing" } }),
+  ]);
+  const replies = () => voiceBroker.calls().flatMap(call => call.path === "/v1/events" && Array.isArray(call.body) ? call.body : [])
+    .filter(event => event?.type === "assistant_transcript" && event.text === "ARMY voice reply");
+  await expect.poll(() => replies().length).toBeGreaterThanOrEqual(2);
+  await expect(page.getByLabel("Annotation mode on", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Exit annotation" }).click({ noWaitAfter: true });
+  expect(voiceBroker.calls().filter(call => call.method === "POST" && call.path === "/v1/realtime/session")).toHaveLength(1);
+
   await expect(orb).toBeVisible();
   await orb.click({ delay: 650 });
   await page.getByTestId("voice-bubble-menu").getByRole("button", { name: "End", exact: true }).click();
