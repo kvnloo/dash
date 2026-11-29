@@ -12,7 +12,7 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 #dash-lanes .lk-chips-host { max-height: 158px; overflow: auto; }
 /* There is no separate v1 writes history in Dash. Keep the kit sheet for lane-chip details. */
 #dash-lanes[data-expanded='true'] .lk-phone { padding-bottom: 12px; }
-#dash-lanes[data-expanded='true'] .lk-sheet:not([data-open]) .lk-sheet-peek { visibility: hidden; }
+#dash-lanes[data-expanded='true'] .lk-sheet:not([data-open]) { visibility: hidden; }
 /* Dash's inbox is not a remote epoch counter. Don't show a permanent, meaningless zero. */
 #dash-lanes .lk-top .lk-epoch { display: none; }
 #dash-lanes[data-muted='true'] .lk-top .lk-cs { font-size: 0; }

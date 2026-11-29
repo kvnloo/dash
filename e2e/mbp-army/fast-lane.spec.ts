@@ -199,6 +199,12 @@ for (const [label, width, height] of [['phone', 390, 844], ['desktop', 1280, 900
       expect(layout.lanes.top).toBeGreaterThanOrEqual(layout.findings.bottom);
       expect(layout.scrollMode).toBe('auto');
       await writeFile(info.outputPath('context-layout.json'), JSON.stringify(layout));
+      const chip = board.locator('[data-lk-chip="fast"]');
+      await tap(chip);
+      const laneDetail = board.locator('.lk-sheet-peek');
+      await expect(laneDetail).toHaveAttribute('aria-expanded', 'true');
+      await tap(laneDetail);
+      await expect(laneDetail).toHaveAttribute('aria-expanded', 'false');
       await tap(page.getByRole('button', { name: 'End live call' }));
       await expect(page.getByTestId('voice-context-surface')).toHaveCount(0);
       expect(errors).toEqual([]);
