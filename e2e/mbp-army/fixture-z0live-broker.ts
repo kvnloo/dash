@@ -45,6 +45,8 @@ export interface FixtureZ0liveBroker {
   holdAnswer(): () => void;
   /** Routing trace (only with lanes). */
   routes(): readonly BrokerRoute[];
+  delegationInbox(): void;
+  pushReply(params: Record<string, string>, reply: string, session?: string): void;
   /** The z0live session id this broker minted (its JSONL is `<sessionsDir>/<id>.jsonl`). */
   sessionId: string;
   stop(): Promise<void>;
@@ -84,6 +86,12 @@ export async function startFixtureZ0liveBroker(options: { lanes?: FixtureLanes }
   let answerHeld: Promise<void> = Promise.resolve();
   let releaseHeld = () => {};
   const lanes = options.lanes;
+  let delegationInbox = false;
+  const pushReply = (params: Record<string, string>, say: string, session = sessionId) => {
+    const next = ++cursor;
+    queued.push({ cursor: next, message: { id: 'army-reply-' + next, session_id: session, params, say } });
+  };
+  const delegationId = (callId: string) => 'rt-' + callId;
   const trace = (type: string, data: Record<string, unknown>) => {
     if (!lanes) return;
     mkdirSync(lanes.sessionsDir, { recursive: true });
@@ -147,7 +155,7 @@ export async function startFixtureZ0liveBroker(options: { lanes?: FixtureLanes }
         const items = queued.filter(item => item.cursor > after).slice(0, 20);
         const now = Date.now();
         for (const item of items) {
-          const route = routes.find(entry => entry.callId === item.message.params.call_id);
+          const route = routes.find(entry => entry.callId === item.message.params.call_id || delegationId(entry.callId) === item.message.params.delegation_id);
           if (route && route.fetchedAt === undefined) route.fetchedAt = now;
         }
         const next = items.length ? items[items.length - 1].cursor : after;
@@ -183,13 +191,13 @@ export async function startFixtureZ0liveBroker(options: { lanes?: FixtureLanes }
         routes.push(route);
         trace('lane_step', { lane, step: lane === 'fast' ? 'Answering: ' + question : 'Taking it to session ' + target.session });
         later(lane === 'fast' ? lanes.fastFirstTokenMs : lanes.metaMs, () => {
-          const say = lane === 'fast' ? 'FAST ' + question : 'META done in session ' + target.session;
-          const next = ++cursor;
-          queued.push({ cursor: next, message: { id: 'army-reply-' + next, session_id: sessionId, params: { lane, call_id: callId }, say } });
+          const boardAnswers = new Map([['Which route is open?', 'The river path is open.'], ['How long will it take?', 'Allow about 15 minutes.']]);
+          const say = (delegationInbox && boardAnswers.get(question)) || (lane === 'fast' ? 'FAST ' + question : 'META done in session ' + target.session);
+          pushReply(delegationInbox ? { lane, delegation_id: delegationId(callId) } : { lane, call_id: callId }, say);
           route.readyAt = Date.now();
           trace('lane_handoff', { lane, summary: say });
         });
-        json(response, 200, { ok: true }, cors);
+        json(response, 200, delegationInbox ? { ok: true, id: delegationId(callId), status: 'working' } : { ok: true }, cors);
         return;
       }
       if (method === 'POST' && url.pathname === '/v1/tools/cancel_work' &&
@@ -219,6 +227,8 @@ export async function startFixtureZ0liveBroker(options: { lanes?: FixtureLanes }
     calls: () => calls,
     authorize: token => { allowedToken = token; },
     routes: () => routes,
+    delegationInbox: () => { delegationInbox = true; },
+    pushReply,
     sessionId,
     holdAnswer: () => {
       answerHeld = new Promise<void>(resolve => { releaseHeld = resolve; });

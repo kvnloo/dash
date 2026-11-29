@@ -116,6 +116,96 @@ for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-
   });
 }
 
+for (const [label, width, height] of [['phone', 390, 844], ['desktop', 1280, 900]] as const) {
+  test(`live call context board follows scoped answers and survives minimizing (${label})`, async ({ browser, bridge, voiceBroker }, info) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: label === 'phone', hasTouch: label === 'phone', deviceScaleFactor: label === 'phone' ? 2 : 1, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    voiceBroker.delegationInbox();
+    const dash = bridge.identityToken();
+    const z0live = bridge.identityToken({ aud: 'z0live', scope: 'z0live:voice' });
+    voiceBroker.authorize(z0live);
+    await page.addInitScript(tokens => {
+      Object.defineProperty(window, '__dashVoiceArmy', { value: { ...tokens, identity: { credentialId: 'cred_armyfastlane1' } } });
+      Object.defineProperty(window, '__dashVoiceScripted', { value: true });
+    }, { dash, z0live });
+    const tap = (target: ReturnType<typeof page.getByTestId>) => label === 'phone' ? target.tap() : target.click();
+    try {
+      await pair(page, bridge);
+      const row = page.getByTestId('chats-pane').locator('[data-testid^=chat-row-]').filter({ hasText: 'ARMY native fixture' });
+      await tap(row);
+      await tap(page.getByRole('button', { name: 'Close chat window', exact: true }));
+      await tap(page.getByRole('tab').nth(0));
+      await tap(page.getByRole('button', { name: 'Expand', exact: true }));
+      await tap(page.getByRole('button', { name: 'Start voice in Dash', exact: true }));
+      await tap(page.getByRole('button', { name: 'Back to chat · call keeps going' }));
+      await page.setViewportSize({ width, height });
+      await expect(page.getByTestId('voice-phase')).toHaveAttribute('aria-label', 'Voice status: listening');
+      const expand = page.getByRole('button', { name: 'Expand live call' });
+      await tap(expand);
+      const board = page.getByTestId('voice-context-surface').contentFrame();
+      await expect(board.getByRole('region', { name: 'Context board' })).toBeVisible();
+      const utter = (text: string) => page.evaluate(said => {
+        const send: unknown = Reflect.get(window, '__dashVoiceUtter');
+        if (typeof send !== 'function') throw new Error('Scripted voice peer not ready');
+        send(said);
+      }, text);
+      await utter('Which route is open?');
+      const card = board.locator('.lk-cb-card[data-kind="conclusion"]');
+      await expect(card).toContainText('The river path is open.');
+      await expect(card).toHaveAttribute('data-heard', 'true');
+      await expect(card.locator('.lk-cb-dot')).toHaveCount(1);
+      await expect(card.locator('.lk-cb-verified, .lk-cb-conf')).toHaveCount(0);
+      await tap(page.getByRole('button', { name: 'Minimize live call' }));
+      await expect(page.getByTestId('voice-context-surface')).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath('context-minimized.png') });
+      await tap(page.getByTestId('voice-orb-overlay'));
+      await expect(page.getByTestId('voice-phase')).toHaveAttribute('aria-label', 'Voice status: muted');
+      await tap(page.getByTestId('voice-orb-overlay'));
+      await utter('How long will it take?');
+      await expect.poll(() => voiceBroker.routes().filter(route => route.fetchedAt !== undefined).length).toBe(2);
+      await tap(expand);
+      await expect(card).toContainText('Allow about 15 minutes.');
+      await expect(board.locator('.lk-cb-shelf-row')).toContainText('Which route is open?');
+      await expect(board.getByRole('group', { name: 'Helper lanes' })).toBeVisible();
+      await expect(board.locator('.lk-cb-shelf-row')).toBeVisible();
+      await expect(card).toHaveAttribute('data-heard', 'true');
+      await page.screenshot({ path: info.outputPath('context-expanded.png') });
+      const route = voiceBroker.routes()[1];
+      if (!route) throw new Error('Expected a second call-scoped result');
+      const params = { delegation_id: 'rt-' + route.callId, lane: 'meta' };
+      voiceBroker.pushReply(params, 'Foreign result must never enter this call', 'different-session');
+      voiceBroker.pushReply(params, 'The route takes twenty minutes.');
+      const changed = board.locator('.lk-cb-card[data-kind="changed"]');
+      await expect(changed).toContainText('The route takes twenty minutes.');
+      await expect(changed.locator('.lk-cb-was')).toContainText('Allow about 15 minutes.');
+      await page.screenshot({ path: info.outputPath('context-changed.png') });
+      await expect(changed).toHaveAttribute('data-heard', 'false');
+      await expect(card).toHaveAttribute('data-heard', 'true');
+      await expect(board.locator('.lk-cb-shelf-row')).toHaveCount(1);
+      await expect(board.getByText('Foreign result must never enter this call', { exact: true })).toHaveCount(0);
+      const layout = await board.locator('#dash-lanes').evaluate(root => {
+        const rect = (s: string) => {
+          const box = root.querySelector(s)?.getBoundingClientRect();
+          if (!box) throw new Error('Missing layout region: ' + s);
+          return { x: box.x, width: box.width, top: box.top, bottom: box.bottom };
+        };
+        const scroller = root.querySelector('.lk-know-host');
+        return { width: root.clientWidth, scrollWidth: root.scrollWidth, caption: rect('.lk-caption-host'), findings: rect('.lk-know-host'), lanes: rect('.lk-chips-host'), scrollMode: scroller && getComputedStyle(scroller).overflowY };
+      });
+      expect(layout.scrollWidth).toBe(layout.width);
+      expect(layout.findings.top).toBeGreaterThanOrEqual(layout.caption.bottom);
+      expect(layout.lanes.top).toBeGreaterThanOrEqual(layout.findings.bottom);
+      expect(layout.scrollMode).toBe('auto');
+      await writeFile(info.outputPath('context-layout.json'), JSON.stringify(layout));
+      await tap(page.getByRole('button', { name: 'End live call' }));
+      await expect(page.getByTestId('voice-context-surface')).toHaveCount(0);
+      expect(errors).toEqual([]);
+    } finally { await context.close(); }
+  });
+}
+
 test('z0live fast lane answers three small-talk turns under 1 s, routes the task to the meta lane and traces both', async ({ page, bridge, voiceBroker }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const dash = bridge.identityToken();

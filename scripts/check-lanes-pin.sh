@@ -15,8 +15,13 @@ case ${1:-} in
     ;;
   --freshness)
     # A released v0.2.0 is preferred to main (including annotated tags).
-    refs=$(git ls-remote --exit-code "${2:-$upstream}" refs/heads/main refs/tags/v0.2.0 'refs/tags/v0.2.0^{}')
+    refs=$(git ls-remote --exit-code "${2:-$upstream}" refs/heads/main refs/tags/v0.2.0 'refs/tags/v0.2.0^{}' refs/pull/1/head)
     preferred=$(printf '%s\n' "$refs" | awk '$2=="refs/tags/v0.2.0^{}"{peeled=$1} $2=="refs/tags/v0.2.0"{tag=$1} $2=="refs/heads/main"{head=$1} END{print (peeled ? peeled : tag ? tag : head)}')
+    # Explicit temporary exception for the reviewed phone layout. Still detect a changed PR head
+    # or a newer release; revisit this pin when the upstream phone layout lands.
+    if [ "$rev" = efa3b6c31a0df8263a8cc4f3301440074c1bac69 ] && [ "$preferred" = c2c5bd4099a8b4d344eb7a42eda6f043b747a403 ]; then
+      preferred=$(printf '%s\n' "$refs" | awk '$2=="refs/pull/1/head" {print $1}')
+    fi
     printf 'lanes-kit pinned %s, preferred upstream %s\n' "$rev" "$preferred"
     [ "$rev" = "$preferred" ]
     ;;
