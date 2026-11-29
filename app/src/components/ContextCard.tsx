@@ -14,7 +14,10 @@ import { colors, glass, radius, space, type } from "../theme";
 import { PressScale } from "./PressScale";
 import { GlassSurface } from "./GlassSurface";
 
-export const CATEGORY_COLORS: Record<string, string> = { system: "#b396de", tools: "#64caa8", skills: "#e4ae62", memory: "#d583ad", messages: "#729cdd", reserved: "#686c79", free: "#292d37" };
+export const CATEGORY_COLORS: Record<string, string> = { system: "#b396de", tools: "#64caa8", skill: "#e4ae62", messages: "#729cdd", reserved: "#686c79", model: "#d583ad", free: "#292d37" };
+
+// Mount only in the private Dash web deployment, whose proxy owns this route.
+const weeklyTokenTile = Platform.OS === "web" && process.env.EXPO_PUBLIC_DASH_WEEKLY_TOKENS === "1";
 function endpoint(settings: Settings, profile: string, session: string, compact = false, harness = "hermes"): string {
   return `http://${settings.address}/chat/context${compact ? "/compact" : ""}?profile=${encodeURIComponent(profile)}&session=${encodeURIComponent(session)}&harness=${encodeURIComponent(harness)}`;
 }
@@ -287,6 +290,7 @@ function ContextSheet({ control }: { control: ContextControl }) {
     {control.reading ? <Text accessibilityLiveRegion="polite" style={styles.meta}>Refreshing live reading…</Text> : null}
     {control.error ? <Text accessibilityRole="alert" style={styles.notice}>{control.error}</Text> : null}
     <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 9 }} keyboardShouldPersistTaps="handled">
+    {control.usage && weeklyTokenTile ? <a href="/weekly-tokens/" target="_blank" rel="noopener noreferrer" style={{ color: colors.gold, display: "block", padding: 12, border: `1px solid ${glass.hair}`, borderRadius: 12 }}>Weekly tokens · Studio Hermes ↗</a> : null}
     <FullGrid plan={plan} dimExcept={detail?.id} />
     {s ? <>
       <View style={styles.legend}>
