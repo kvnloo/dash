@@ -1,3 +1,5 @@
+// The kit entry already registers the Jarvis vector adapter. Keep the 240px
+// voice overlay on the offline SVG path, without the optional WebGL bundle.
 import { createLanesStore, createLoop, renderLaneOrbit } from '@lanes';
 import { applyVoiceLanesFrame } from '../../src/lib/voice-lanes';
 

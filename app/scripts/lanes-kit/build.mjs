@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build, transform } from 'esbuild';
 
-export const KIT_REV = "fa88082026f929e4e1b3d8e0ca5997bf1629d4ce";
+export const KIT_REV = "c2c5bd4099a8b4d344eb7a42eda6f043b747a403";
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const index = args.indexOf('--kit');
@@ -17,13 +17,15 @@ const kit = resolve(args[index + 1]);
 const check = args.includes('--check');
 const git = (...a) => execFileSync('git', ['-C', kit, ...a], { encoding: 'utf8' }).trim();
 if (git('rev-parse', 'HEAD') !== KIT_REV) throw new Error(`lanes-kit must be at ${KIT_REV}`);
-if (git('status', '--porcelain', '--', 'dist', 'LICENSE')) throw new Error('lanes-kit distribution has local changes');
+const jarvisLicense = 'src/adapters/jarvis-orb/LICENSE';
+if (git('status', '--porcelain', '--', 'dist', 'LICENSE', jarvisLicense)) throw new Error('lanes-kit distribution has local changes');
 const dist = join(kit, 'dist');
 const entry = join(dist, 'lanes-kit.js');
 const upstream = await import(pathToFileURL(entry).href);
 const themes = upstream.THEME_NAMES;
 const orbs = Object.keys(upstream.orbAdapters);
-if (!orbs.includes('thinking-orbs') || !orbs.includes('ice-orb') || !themes.includes('dash')) throw new Error('Missing Dash default theme or orb adapters');
+if (!['thinking-orbs', 'ice-orb', 'jarvis-orb'].every(orb => orbs.includes(orb)) ||
+    !['dash', 'jarvis'].every(theme => themes.includes(theme))) throw new Error('Missing required Dash lane themes or orb adapters');
 const js = (await build({ entryPoints: [join(here, 'host-entry.js')], bundle: true, write: false, format: 'iife', minify: true,
   target: 'es2020', tsconfigRaw: {}, alias: { '@lanes': entry }, legalComments: 'inline' })).outputFiles[0].text;
 const css = (await transform(readFileSync(join(dist, 'lanes-kit.css'), 'utf8'), { loader: 'css', minify: true })).code;
@@ -38,6 +40,7 @@ const files = {
   'kit-html.generated.ts': `${banner}export const LANES_KIT_REV = ${JSON.stringify(KIT_REV)};\nexport const LANES_KIT_SHA256 = ${JSON.stringify(hash)};\nexport const LANES_KIT_HTML = ${JSON.stringify({ head, tail })};\n`,
   'options.generated.ts': `${banner}export const LANES_KIT_ORBS = ${JSON.stringify(orbs)} as const;\nexport const LANES_KIT_THEMES = ${JSON.stringify(themes)} as const;\n`,
   LICENSE: readFileSync(join(kit, 'LICENSE'), 'utf8'),
+  'LICENSE.jarvis-orb': readFileSync(join(kit, jarvisLicense), 'utf8'),
 };
 if (!check) mkdirSync(out, { recursive: true });
 const stale = [];

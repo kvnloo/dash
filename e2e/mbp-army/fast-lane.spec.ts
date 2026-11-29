@@ -41,7 +41,7 @@ test.afterEach(async ({ page }, info) => {
   if (!page.isClosed()) await page.screenshot({ path: info.outputPath('final.png') });
 });
 
-for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-orb']] as const) {
+for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-orb'], ['Jarvis Orb', 'jarvis-orb']] as const) {
   test(`live orb displays scoped broker lanes with ${label}`, async ({ page, bridge, voiceBroker }, info) => {
     const dash = bridge.identityToken();
     const z0live = bridge.identityToken({ aud: 'z0live', scope: 'z0live:voice' });
@@ -53,9 +53,16 @@ for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-
     await pair(page, bridge);
 
     await page.getByRole('button', { name: 'Open settings', exact: true }).first().click();
-    const option = page.getByRole('radio', { name: label, exact: true });
+    const orbGroup = page.getByRole('radiogroup', { name: 'Live call orb' });
+    await expect(orbGroup.getByRole('radio', { name: 'Classic', exact: true })).toBeChecked();
+    const option = orbGroup.getByRole('radio', { name: label, exact: true });
     await option.click();
     await expect(option).toBeChecked();
+    if (id === 'jarvis-orb') {
+      const jarvis = page.getByRole('radiogroup', { name: 'Lane theme' }).getByRole('radio', { name: 'Jarvis', exact: true });
+      await jarvis.click();
+      await expect(jarvis).toBeChecked();
+    }
     await page.getByRole('button', { name: 'Back', exact: true }).last().click();
     const row = page.getByTestId('chats-pane').locator('[data-testid^=chat-row-]').filter({ hasText: 'ARMY native fixture' });
     await expect(row).toHaveCount(1, { timeout: 30000 });
@@ -73,6 +80,11 @@ for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-
     const ring = frame.locator('#dash-lanes');
     await expect(ring).toHaveAttribute('data-orb', id);
     await expect(frame.locator('.lk-planet')).toHaveCount(2, { timeout: 15000 });
+    if (id === 'jarvis-orb') {
+      await expect(ring).toHaveAttribute('data-lk-theme', 'jarvis');
+      await expect(frame.locator('[data-orb-mode^="jarvis-"][data-planets="sub-orbs"]')).toHaveAttribute('data-sub-orbs', '2');
+      await expect(frame.locator('.lk-planet[data-planet="sub-orb"][data-lane="meta"]')).toHaveCount(1);
+    }
     const fast = frame.locator('.lk-planet[data-lane="fast"]');
     const before = await fast.innerHTML();
     await expect.poll(() => fast.innerHTML()).not.toBe(before);
