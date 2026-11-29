@@ -19,4 +19,4 @@ export function VoiceLanesSurface({ orb, theme, reduce, frame, onFailure }: Lane
   </View>;
 }
 
-const styles = StyleSheet.create({ box: { width: 240, height: 240, overflow: "hidden" }, screen: { backgroundColor: "transparent" } });
+const styles = StyleSheet.create({ box: { width: 240, height: 240, borderRadius: 120, overflow: "hidden" }, screen: { backgroundColor: "transparent" } });

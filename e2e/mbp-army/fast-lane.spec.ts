@@ -51,6 +51,7 @@ for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-
       Object.defineProperty(window, '__dashVoiceScripted', { value: true });
     }, { dash, z0live });
     await pair(page, bridge);
+
     await page.getByRole('button', { name: 'Open settings', exact: true }).first().click();
     const option = page.getByRole('radio', { name: label, exact: true });
     await option.click();
@@ -64,6 +65,9 @@ for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-
     await page.getByRole('button', { name: 'Expand', exact: true }).click();
     await page.getByRole('button', { name: 'Start voice in Dash', exact: true }).click();
     await page.getByRole('button', { name: 'Back to chat · call keeps going' }).click();
+    // The desktop capture starts at the standard journey width, then widens the active call.
+    if (info.project.name === 'desktop') await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.getByTestId('voice-phase')).toHaveAttribute('aria-label', 'Voice status: listening');
     const surface = page.getByTestId('voice-lanes-surface');
     const frame = surface.contentFrame();
     const ring = frame.locator('#dash-lanes');
@@ -72,6 +76,17 @@ for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-
     const fast = frame.locator('.lk-planet[data-lane="fast"]');
     const before = await fast.innerHTML();
     await expect.poll(() => fast.innerHTML()).not.toBe(before);
+    const cadence = await ring.evaluate(async el => {
+      const samples: number[] = [];
+      const observer = new MutationObserver(() => samples.push(performance.now()));
+      observer.observe(el, { childList: true });
+      const start = performance.now();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      observer.disconnect();
+      const gaps = samples.slice(1).map((t, i) => t - samples[i]!).sort((a, b) => a - b);
+      return { drawsPerSecond: samples.length * 1000 / (performance.now() - start), p95GapMs: gaps[Math.floor(gaps.length * 0.95)] ?? null };
+    });
+    await writeFile(info.outputPath(`${id}-cadence.json`), JSON.stringify(cadence));
     await page.screenshot({ path: info.outputPath(`${id}.png`) });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const still = await ring.evaluate(async el => {

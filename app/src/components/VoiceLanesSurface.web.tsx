@@ -10,5 +10,5 @@ export function VoiceLanesSurface({ orb, theme, reduce, frame, onFailure }: Lane
   useEffect(send, [send]);
   return <iframe ref={ref} srcDoc={html} onLoad={send} onError={onFailure} sandbox="allow-scripts"
     data-testid="voice-lanes-surface" aria-hidden="true" tabIndex={-1} title="Voice lanes visualization"
-    style={{ display: "block", width: 240, height: 240, border: 0, pointerEvents: "none" }} />;
+    style={{ display: "block", width: 240, height: 240, border: 0, borderRadius: 120, pointerEvents: "none" }} />;
 }
