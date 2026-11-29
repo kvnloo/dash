@@ -26,6 +26,8 @@ export interface VoiceTurnSource {
 }
 export interface VoiceState {
   phase: "idle" | "connecting" | "listening" | "hearing" | "thinking" | "speaking" | "error";
+  /** The minted broker session, for scoping the read-only lane projection. */
+  brokerSessionId?: string;
   muted: boolean;
   delivery?: "draft" | "sending" | "accepted" | "reply" | "unknown";
   note?: string;
@@ -163,7 +165,7 @@ export class ContinuousVoice {
     this.transcriptionLogged = false;
     this.speechTranscriptArrived = false;
     clearTimeout(this.transcriptTimeout);
-    this.update({ phase: "connecting", muted: false, note: undefined, turbo: undefined, lines: [], routes: [] });
+    this.update({ phase: "connecting", muted: false, note: undefined, turbo: undefined, lines: [], routes: [], brokerSessionId: undefined });
     // Covers mint, cursor recovery, microphone acquisition, SDP and ICE, not just the final handshake.
     let finishDeadline: () => void = () => {};
     const deadline = new Promise<void>(resolve => { finishDeadline = resolve; });
@@ -185,6 +187,7 @@ export class ContinuousVoice {
       const sid = mint.session_id;
       if (!this.live(generation)) { await this.io.request(`/v1/sessions/${encodeURIComponent(sid)}/end`, {}); return; }
       this.sid = sid;
+      this.update({ brokerSessionId: sid });
       if (!this.io.transcriptionOnly) {
         const saved = await this.io.cursor?.read();
         if (typeof saved === "number" && Number.isSafeInteger(saved) && saved >= 0) this.cursor = saved;

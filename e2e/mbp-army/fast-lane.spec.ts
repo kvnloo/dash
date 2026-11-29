@@ -41,6 +41,54 @@ test.afterEach(async ({ page }, info) => {
   if (!page.isClosed()) await page.screenshot({ path: info.outputPath('final.png') });
 });
 
+for (const [label, id] of [['Thinking Orbs', 'thinking-orbs'], ['Ice Orb', 'ice-orb']] as const) {
+  test(`live orb displays scoped broker lanes with ${label}`, async ({ page, bridge, voiceBroker }, info) => {
+    const dash = bridge.identityToken();
+    const z0live = bridge.identityToken({ aud: 'z0live', scope: 'z0live:voice' });
+    voiceBroker.authorize(z0live);
+    await page.addInitScript(tokens => {
+      Object.defineProperty(window, '__dashVoiceArmy', { value: { ...tokens, identity: { credentialId: 'cred_armyfastlane1' } } });
+      Object.defineProperty(window, '__dashVoiceScripted', { value: true });
+    }, { dash, z0live });
+    await pair(page, bridge);
+    await page.getByRole('button', { name: 'Open settings', exact: true }).first().click();
+    const option = page.getByRole('radio', { name: label, exact: true });
+    await option.click();
+    await expect(option).toBeChecked();
+    await page.getByRole('button', { name: 'Back', exact: true }).last().click();
+    const row = page.getByTestId('chats-pane').locator('[data-testid^=chat-row-]').filter({ hasText: 'ARMY native fixture' });
+    await expect(row).toHaveCount(1, { timeout: 30000 });
+    await row.click();
+    await page.getByRole('button', { name: 'Close chat window', exact: true }).click();
+    await page.getByRole('tab').nth(0).click();
+    await page.getByRole('button', { name: 'Expand', exact: true }).click();
+    await page.getByRole('button', { name: 'Start voice in Dash', exact: true }).click();
+    await page.getByRole('button', { name: 'Back to chat · call keeps going' }).click();
+    const surface = page.getByTestId('voice-lanes-surface');
+    const frame = surface.contentFrame();
+    const ring = frame.locator('#dash-lanes');
+    await expect(ring).toHaveAttribute('data-orb', id);
+    await expect(frame.locator('.lk-planet')).toHaveCount(2, { timeout: 15000 });
+    const fast = frame.locator('.lk-planet[data-lane="fast"]');
+    const before = await fast.innerHTML();
+    await expect.poll(() => fast.innerHTML()).not.toBe(before);
+    await page.screenshot({ path: info.outputPath(`${id}.png`) });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const still = await ring.evaluate(async el => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const first = el.innerHTML;
+      await new Promise(resolve => setTimeout(resolve, 150));
+      return el.innerHTML === first;
+    });
+    expect(still).toBe(true);
+    await page.getByTestId('voice-orb-overlay').click();
+    await expect(page.getByTestId('voice-phase')).toHaveAttribute('aria-label', 'Voice status: muted');
+    await page.getByTestId('voice-end').click();
+    await expect(surface).toHaveCount(0);
+  });
+}
+
 test('z0live fast lane answers three small-talk turns under 1 s, routes the task to the meta lane and traces both', async ({ page, bridge, voiceBroker }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const dash = bridge.identityToken();

@@ -1,14 +1,20 @@
 // One app-wide dotted hero: pointer events pass through everywhere except the orb itself.
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { debugNavigationRef } from "../debug/nav";
 import type { VoiceState } from "../lib/continuous-voice";
 import { voiceOrbPhase } from "../lib/voice-orb";
+import { voiceLanesFrame } from "../lib/voice-lanes";
+import { useZ0LiveLanes } from "../lib/z0live-lanes";
 import { annotate } from "../store/annotate";
+import { store } from "../store/app";
+import { voiceOrbStyle } from "../store/orb-style";
 import { surfaceMode } from "../store/ephemeral-mode";
 import { createStore } from "../store/createStore";
 import { colors, glass, radius, type } from "../theme";
 import { AgentOrb } from "./AgentOrb";
+import { VoiceLanesSurface } from "./VoiceLanesSurface";
 
 /** A composer tap during an existing call brings attention to the already-live orb. */
 const attention = createStore(0);
@@ -28,6 +34,13 @@ export function VoiceOrbOverlay({ state, onMute }: { state: VoiceState; onMute()
   const [highlight, setHighlight] = useState(false);
   const live = state.phase !== "idle" && state.phase !== "error";
   const visible = live && !annotating && !learning && !voiceScreen;
+  const { orb, theme } = voiceOrbStyle.use(value => value);
+  const reduce = useReducedMotion();
+  const settings = store.use(value => value.settings);
+  const [failed, setFailed] = useState(false);
+  const useKit = visible && orb !== "classic" && !failed;
+  const lanes = useZ0LiveLanes(settings, useKit && !!state.brokerSessionId);
+  useEffect(() => setFailed(false), [orb, theme, visible]);
   useEffect(() => {
     const sync = () => setVoiceScreen(debugNavigationRef.getCurrentRoute()?.name === "Voice");
     const unsubscribe = debugNavigationRef.addListener("state", sync);
@@ -55,7 +68,8 @@ export function VoiceOrbOverlay({ state, onMute }: { state: VoiceState; onMute()
       onPress={onMute}
       style={[styles.hit, highlight && styles.focused]}
     >
-      <AgentOrb size="hero" thinking={{ phase }} label={`Dash voice ${caption}`} />
+      {useKit ? <VoiceLanesSurface orb={orb} theme={theme} reduce={reduce} frame={voiceLanesFrame(state, state.brokerSessionId, lanes?.lanes)} onFailure={() => setFailed(true)} />
+        : <AgentOrb size="hero" thinking={{ phase }} label={`Dash voice ${caption}`} />}
       <Text testID="voice-orb-caption" accessibilityLiveRegion="polite" style={styles.caption}>
         {caption}{state.muted ? " · Muted" : ""}
       </Text>
