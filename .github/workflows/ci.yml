@@ -217,10 +217,25 @@ jobs:
       - name: Verify upstream drift cannot fail the offline check
         run: bash scripts/test-ephemeral-pin.sh
 
+  lanes-kit-pin:
+    name: lanes-kit pin (vendored integrity)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash scripts/check-lanes-pin.sh --prepare
+      - run: bash scripts/check-lanes-pin.sh
+      - run: node --experimental-strip-types --test app/src/lib/voice-lanes.test.mts
+
   required-gates:
     if: always()
     # The checks matrix succeeds only if typecheck, lint and android-export all pass.
-    needs: [test, checks, gitleaks, ephemeral-ui-pin]
+    needs: [test, checks, gitleaks, ephemeral-ui-pin, lanes-kit-pin]
     runs-on: ubuntu-latest
     steps:
       - name: Reject failed, cancelled or skipped gates
@@ -228,5 +243,6 @@ jobs:
           TEST_RESULT: ${{ needs.test.result }}
           GATE_RESULT: ${{ needs.checks.result }}
           PIN_RESULT: ${{ needs.ephemeral-ui-pin.result }}
+          LANES_RESULT: ${{ needs.lanes-kit-pin.result }}
           SECRET_SCAN_RESULT: ${{ needs.gitleaks.result }}
-        run: test "$TEST_RESULT" = success && test "$GATE_RESULT" = success && test "$SECRET_SCAN_RESULT" = success && test "$PIN_RESULT" = success
+        run: test "$TEST_RESULT" = success && test "$GATE_RESULT" = success && test "$SECRET_SCAN_RESULT" = success && test "$PIN_RESULT" = success && test "$LANES_RESULT" = success

@@ -427,7 +427,7 @@ export function ContinuousVoiceRoot({ children }: { children: ReactNode }): Reac
     <DeviceInsets.Provider value={insets}>
       <SafeAreaInsetsContext.Provider value={appInsets(insets, visible, barRow)}>{children}</SafeAreaInsetsContext.Provider>
     </DeviceInsets.Provider>
-    {active ? <VoiceOrbOverlay state={shown} onMute={mute} /> : null}
+    {active ? <VoiceOrbOverlay state={shown} onMute={mute} onEnd={() => { void stop(); }} /> : null}
     {home === "bar" ? <View testID="voice-mic-bar" style={[styles.bar, { paddingTop: insets.top }]}>
       <View onLayout={e => setBarRow(e.nativeEvent.layout.height)}>
       <View style={styles.row}>

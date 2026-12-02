@@ -1,0 +1,19 @@
+html, body { margin: 0; background: transparent; overflow: hidden; }
+#dash-lanes { width: 100vw; height: 100vh; }
+#dash-lanes:not([data-expanded='true']) { display: grid; place-items: center; }
+#dash-lanes > .lk-orbit { display: block; width: 100%; height: 100%; }
+/* Keep the v2 findings scroller mounted independently of the kit's animated board markup. */
+#dash-lanes .lk-know-host { display: block; overflow: hidden auto; overscroll-behavior: contain; }
+#dash-lanes .lk-cb-topic, #dash-lanes .lk-cb-shelf-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dash-lanes .lk-cb-shelf-title { flex: 0 1 auto; }
+#dash-lanes .lk-cb-shelf .lk-cb-chev { display: none; }
+#dash-lanes .lk-cb-shelf-sum, #dash-lanes .lk-cb-count { flex: none; }
+#dash-lanes .lk-caption { max-height: 108px; overflow: auto; overflow-wrap: anywhere; }
+#dash-lanes .lk-chips-host { max-height: 158px; overflow: auto; }
+/* There is no separate v1 writes history in Dash. Keep the kit sheet for lane-chip details. */
+#dash-lanes[data-expanded='true'] .lk-phone { padding-bottom: 12px; }
+#dash-lanes[data-expanded='true'] .lk-sheet:not([data-open]) { visibility: hidden; }
+/* Dash's inbox is not a remote epoch counter. Don't show a permanent, meaningless zero. */
+#dash-lanes .lk-top .lk-epoch { display: none; }
+#dash-lanes[data-muted='true'] .lk-top .lk-cs { font-size: 0; }
+#dash-lanes[data-muted='true'] .lk-top .lk-cs::after { content: 'Muted'; font-size: 14px; }

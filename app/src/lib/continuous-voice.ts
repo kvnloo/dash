@@ -1,4 +1,5 @@
 // Root-owned duplex call. All network/media effects are injected for deterministic race tests.
+import { appendVoiceContext, type VoiceContextEvent, type VoiceContextChange } from "./voice-context";
 export interface VoicePeer {
   offer(): Promise<string>;
   answer(sdp: string): Promise<void>;
@@ -26,6 +27,8 @@ export interface VoiceTurnSource {
 }
 export interface VoiceState {
   phase: "idle" | "connecting" | "listening" | "hearing" | "thinking" | "speaking" | "error";
+  /** The minted broker session, for scoping the read-only lane projection. */
+  brokerSessionId?: string;
   muted: boolean;
   delivery?: "draft" | "sending" | "accepted" | "reply" | "unknown";
   note?: string;
@@ -33,6 +36,7 @@ export interface VoiceState {
   lines: { role: "user" | "assistant"; text: string; lane?: string }[];
   /** Routing trace for this call: which z0live lane answered each spoken ask, and how fast (DA-024). */
   routes?: VoiceRoute[];
+  context?: readonly VoiceContextEvent[];
 }
 /** One answered ask: the lane the broker says produced it and ms from the final transcript to its first token in Dash. */
 export interface VoiceRoute { lane: string; ms: number }
@@ -107,9 +111,11 @@ export class ContinuousVoice {
   private failedPolls = 0;
   /** Final-transcript time of each dispatched ask still waiting for its answer, by call id. */
   private asked = new Map<string, number>();
+  private boardAliases = new Map<string, string>();
   private quick?: ReturnType<typeof setTimeout>;
   private quickUntil = 0;
   private speakingLane?: string;
+  private playingContext?: { id: string; version: number; started: boolean; stopped: boolean; done: boolean };
   private inbox: Record<string, unknown>[] = [];
   private seen = new Set<string>();
   private spokenAt = 0;
@@ -121,6 +127,17 @@ export class ContinuousVoice {
   private unwatchTyped?: () => void;
   constructor(private io: VoiceIO) {}
   private update(value: Partial<VoiceState>): void { this.state = { ...this.state, ...value }; this.io.changed(this.state); }
+  private context(change: VoiceContextChange): void {
+    const prior = this.state.context ?? [];
+    const context = appendVoiceContext(prior, change, Date.now());
+    if (context !== prior) this.update({ context });
+  }
+  private completeContext(): void {
+    const current = this.playingContext;
+    if (!current?.started || !current.stopped || !current.done) return;
+    this.playingContext = undefined;
+    this.context({ type: "heard", id: current.id, version: current.version });
+  }
   private line(role: "user" | "assistant", text: string): VoiceState["lines"] { return [...this.state.lines, { role, text }].slice(-8); }
   private live(generation: number): boolean { return generation === this.generation && this.state.phase !== "idle" && this.state.phase !== "error"; }
   private watchTyped(source: VoiceTurnSource, target: VoiceTarget, generation: number): void {
@@ -163,7 +180,7 @@ export class ContinuousVoice {
     this.transcriptionLogged = false;
     this.speechTranscriptArrived = false;
     clearTimeout(this.transcriptTimeout);
-    this.update({ phase: "connecting", muted: false, note: undefined, turbo: undefined, lines: [], routes: [] });
+    this.update({ phase: "connecting", muted: false, note: undefined, turbo: undefined, lines: [], routes: [], context: [], brokerSessionId: undefined });
     // Covers mint, cursor recovery, microphone acquisition, SDP and ICE, not just the final handshake.
     let finishDeadline: () => void = () => {};
     const deadline = new Promise<void>(resolve => { finishDeadline = resolve; });
@@ -185,6 +202,7 @@ export class ContinuousVoice {
       const sid = mint.session_id;
       if (!this.live(generation)) { await this.io.request(`/v1/sessions/${encodeURIComponent(sid)}/end`, {}); return; }
       this.sid = sid;
+      this.update({ brokerSessionId: sid });
       if (!this.io.transcriptionOnly) {
         const saved = await this.io.cursor?.read();
         if (typeof saved === "number" && Number.isSafeInteger(saved) && saved >= 0) this.cursor = saved;
@@ -337,6 +355,7 @@ export class ContinuousVoice {
       this.update({ delivery: "sending" });
       // A fast lane can answer before the broker acknowledges the ask: watch the inbox from now.
       this.asked.set(callId, heard);
+      this.context({ type: "ask", id: callId, text });
       this.expectReply(generation);
       let receipt: unknown;
       try {
@@ -350,11 +369,24 @@ export class ContinuousVoice {
         this.update({ delivery: "unknown" });
         throw new VoiceAskFailed("Voice acceptance unconfirmed. Microphone stopped; do not resend until checked.");
       }
+      // Delegation receipts return `id`; the inbox echoes `delegation_id` or `turn_id`.
+      for (const alias of [receipt.id, receipt.turn_id]) {
+        if (typeof alias === "string" && alias.length <= 200) this.boardAliases.set(alias, callId);
+      }
+      while (this.boardAliases.size > 32) this.boardAliases.delete(this.boardAliases.keys().next().value ?? "");
       this.update({ delivery: "accepted" });
     }
     if (event.type === "response.created") { this.assistantPartial = ""; this.response = true; this.creating = false; this.update({ phase: "speaking" }); this.floor("assistant"); }
-    if (event.type === "output_audio_buffer.started") { this.playing = true; if (this.finalTurn) this.finalAudioStarted = true; this.floor("assistant"); }
-    if (event.type === "output_audio_buffer.stopped" || event.type === "output_audio_buffer.cleared") { this.playing = false; this.completeFinal(); if (!this.response && !this.user) { this.floor("quiet"); this.drain(); } }
+    if (event.type === "output_audio_buffer.started") {
+      this.playing = true; if (this.finalTurn) this.finalAudioStarted = true; this.floor("assistant");
+      const current = this.playingContext;
+      if (current) { current.started = true; this.context({ type: "speak", id: current.id, version: current.version }); }
+    }
+    if (event.type === "output_audio_buffer.stopped" || event.type === "output_audio_buffer.cleared") {
+      if (event.type === "output_audio_buffer.cleared") this.playingContext = undefined;
+      else if (this.playingContext) { this.playingContext.stopped = true; this.completeContext(); }
+      this.playing = false; this.completeFinal(); if (!this.response && !this.user) { this.floor("quiet"); this.drain(); }
+    }
     if ((event.type === "response.output_audio_transcript.delta" || event.type === "response.audio_transcript.delta") && typeof event.delta === "string") {
       this.assistantPartial += event.delta;
       this.io.caption?.("assistant", this.assistantPartial, false);
@@ -385,6 +417,11 @@ export class ContinuousVoice {
       if (this.live(generation) && this.continuation) this.reply();
     }
     if (event.type === "response.done") {
+      if (this.playingContext) {
+        const status = object(event.response) ? event.response.status : undefined;
+        if (status !== undefined && status !== "completed") this.playingContext = undefined;
+        else { this.playingContext.done = true; this.completeContext(); }
+      }
       this.response = false; this.creating = false;
       if (this.finalTurn) this.finalResponseDone = true;
       this.update({ phase: this.user ? "hearing" : this.playing ? "speaking" : "listening" }); this.floor(this.user ? "user" : this.playing ? "assistant" : "quiet");
@@ -426,6 +463,7 @@ export class ContinuousVoice {
   }
   private interrupt(): void {
     if (!this.response && !this.creating && !this.playing) return;
+    this.playingContext = undefined;
     if (this.response) this.send({ type: "response.cancel" });
     this.send({ type: "output_audio_buffer.clear" });
     this.inbox = []; this.continuation = false;
@@ -477,12 +515,23 @@ export class ContinuousVoice {
       const page = await this.io.request(`/v1/inbox?after=${this.cursor}`);
       if (!this.live(generation) || !object(page) || !Array.isArray(page.messages) || typeof page.after !== "number") return;
       for (const item of page.messages) {
+        if (!this.live(generation)) return;
         if (!object(item) || item.session_id !== this.sid || !object(item.params) || item.params.silent === true) continue;
         if (typeof item.action === "string") {
           await this.observation("tool_result", "", { id: item.id, success: false, result: { error: "Dash did not declare this phone action" } });
         } else if (typeof item.say === "string" && item.say.trim() && !(typeof item.source === "string" && /progress|partial/.test(item.source))) {
           const lane = this.route(item);
-          this.inbox.push(lane ? { ...item, lane } : item); this.update({ delivery: "reply" });
+          const alias = item.params.delegation_id ?? item.params.turn_id;
+          const id = typeof item.params.call_id === "string" ? item.params.call_id
+            : typeof alias === "string" ? this.boardAliases.get(alias) : undefined;
+          let boardResult: { id: string; version: number } | undefined;
+          if (id && (item.params.event === undefined || item.params.event === "result")) {
+            const before = this.state.context;
+            this.context({ type: "answer", id, lane, text: item.say });
+            const latest = this.state.context?.at(-1);
+            if (this.state.context !== before && latest?.type === "answer" && latest.id === id) boardResult = { id, version: latest.version };
+          }
+          this.inbox.push({ ...item, lane, boardResult }); this.update({ delivery: "reply" });
         }
       }
       this.cursor = page.after; await this.io.cursor?.write(this.cursor); this.failedPolls = 0; this.drain();
@@ -496,6 +545,9 @@ export class ContinuousVoice {
     // Muting input is not muting playback; retain queued speech until the peer is ready.
     if (!this.sid || !this.peer || this.state.phase === "connecting" || this.user || this.response || this.creating || this.playing || this.toolPending) return;
     const item = this.inbox.shift(); if (!item) return;
+    const result = object(item.boardResult) ? item.boardResult : undefined;
+    this.playingContext = typeof result?.id === "string" && typeof result.version === "number"
+      ? { id: result.id, version: result.version, started: false, stopped: false, done: false } : undefined;
     this.finalTurn = typeof item.turnId === "string" ? item.turnId : undefined;
     this.speakingLane = typeof item.lane === "string" ? item.lane : undefined;
     this.finalResponseDone = this.finalAudioStarted = false;
@@ -509,13 +561,15 @@ export class ContinuousVoice {
     this.unwatchTyped?.(); this.unwatchTyped = undefined;
     clearInterval(this.timer); clearTimeout(this.timeout); clearTimeout(this.quick); this.clearTranscriptWatchdog();
     this.quick = undefined; this.quickUntil = 0; this.asked.clear(); this.speakingLane = undefined;
+    this.boardAliases.clear();
     this.peer?.mute(true); this.peer?.close(); this.peer = undefined;
     const acquiring = this.acquiring;
     const sid = this.sid; this.sid = undefined;
     this.response = this.creating = this.user = this.playing = this.continuation = false; this.toolPending = 0; this.inbox = []; this.seen.clear();
     this.userPartial = this.assistantPartial = "";
     this.finalTurn = undefined; this.finalResponseDone = this.finalAudioStarted = false;
-    this.update({ phase: note ? "error" : "idle", muted: false, note, turbo: undefined });
+    this.playingContext = undefined;
+    this.update({ phase: note ? "error" : "idle", muted: false, note, turbo: undefined, context: [] });
     if (acquiring) {
       try { (await acquiring).close(); } catch { /* No acquired media. */ }
       if (this.acquiring === acquiring) this.acquiring = undefined;
