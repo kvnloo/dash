@@ -16,7 +16,7 @@ export const callServiceHost: CallServiceHost | null = native && {
   start: muted => {
     native.start(muted);
     // Android 13+: without this the service runs but its Hang up / Mute notification stays hidden.
-    if (Platform.Version >= 33) void PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS" as never).catch(() => {});
+    if (Number(Platform.Version) >= 33) void PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS" as never).catch(() => {});
   },
   stop: () => native.stop(),
   setMuted: muted => native.setMuted(muted),
