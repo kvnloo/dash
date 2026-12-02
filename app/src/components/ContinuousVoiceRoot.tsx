@@ -13,7 +13,7 @@ import { store } from "../store/app";
 import { colors, glass, radius } from "../theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { microphone } from "../lib/recorded-speech";
-import { ensureMicPermission, permissionRequestInFlight } from "../lib/mic-permission";
+import { ensureMicPermission } from "../lib/mic-permission";
 import { createStore } from "../store/createStore";
 import { hearLearnTopic } from "../store/ephemeral-mode";
 import { focusVoiceOrbOverlay, VoiceOrbOverlay } from "./VoiceOrbOverlay";
@@ -21,6 +21,8 @@ import type { OrbState } from "../lib/orb-phase";
 import { debugUi } from "../debug/ui-store";
 import { attachedHermes, voiceTarget } from "../lib/voice-target";
 import { voicePhase } from "../lib/voice-phase";
+import { bindCallService } from "../lib/call-service-binding";
+import { callServiceHost } from "../lib/call-service";
 import { voiceCaption } from "../store/voice-captions";
 import { interceptSpokenApproval } from "../lib/voice-approval-actions";
 import { VoiceCaptionStrip, VoiceCaptionsToggle } from "./VoiceCaptionStrip";
@@ -49,9 +51,6 @@ function trustedVoiceBroker(raw: unknown): { origin: string; fake: boolean } {
 }
 
 const initial: VoiceState = { phase: "idle", muted: false, lines: [] };
-/** Android gives a backgrounded app no microphone. A call paused that way resumes, on the same chat, when Dash is back this soon. */
-export const VOICE_RESUME_MS = 10 * 60_000;
-const PAUSED_NOTE = "Mic paused while Dash was in the background. It resumes on this chat when you return.";
 /** True while a full-screen chat window is open: its dock row is then the single home of voice Mute/End. */
 export const voiceWindowOpen = createStore(false);
 const DeviceInsets = createContext<EdgeInsets | null>(null);
@@ -98,7 +97,6 @@ export function ContinuousVoiceRoot({ children }: { children: ReactNode }): Reac
   const desiredMute = useRef(false);
   const autoStarted = useRef(false);
   /** When an owner-started call was paused by leaving Dash; null when there is nothing to resume. */
-  const pausedAt = useRef<number | null>(null);
   const pendingFinals = useRef(new Set<string>());
   const successfulAnnotation = useRef(false);
   const autoStopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -303,7 +301,6 @@ export function ContinuousVoiceRoot({ children }: { children: ReactNode }): Reac
     pendingFinals.current.clear();
     successfulAnnotation.current = false;
     epoch.current++; starting.current = false; desiredMute.current = false; suppressAutoBar.current = false;
-    pausedAt.current = null;
     const controller = call.current;
     call.current = null;
     attached.current = null;
@@ -321,34 +318,22 @@ export function ContinuousVoiceRoot({ children }: { children: ReactNode }): Reac
     if (controller) controller.mute(next);
     else setState(previous => previous.phase === "connecting" ? { ...previous, muted: next } : previous);
   };
+  // The call outlives the screen: a foreground service keeps the peer and mic running with Dash in the
+  // background or the screen off. It follows the call phase only; leaving the app never stops a call.
+  const service = useRef<ReturnType<typeof bindCallService> | null>(null);
+  const handlers = useRef({ hangup: () => {}, mute: () => {} });
+  handlers.current = { hangup: () => void stop(), mute };
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", next => {
-      if (next === "active") {
-        // Back in Dash: an owner call paused by leaving resumes on the chat it was bound to (start() retries
-        // attached.current), without the owner having to find a Start button.
-        const paused = pausedAt.current;
-        pausedAt.current = null;
-        if (paused !== null && Date.now() - paused <= VOICE_RESUME_MS && latest.current.phase === "error" && attached.current) void latest.current.start();
-        return;
-      }
-      if (next !== "background" || permissionRequestInFlight()) return;
-      const owned = !suppressAutoBar.current && !autoStarted.current && (call.current !== null || starting.current);
-      epoch.current++; starting.current = false;
-      const controller = call.current;
-      const note = owned ? PAUSED_NOTE : "Mic stopped because Dash left the foreground. Tap Start to resume.";
-      void controller?.stop(note);
-      if (!controller) { releaseMic.current?.(); releaseMic.current = undefined; }
-      if (suppressAutoBar.current) annotate.set(s => s.active ? { ...s, voiceNote: "Voice stopped in background" } : s);
-      if (owned && !["idle", "error"].includes(latest.current.phase)) pausedAt.current = Date.now();
-      setState(previous => ["idle", "error"].includes(previous.phase) ? previous : suppressAutoBar.current ? initial : { ...previous, phase: "error", note });
-    });
+    const binding = bindCallService(callServiceHost, { hangup: () => handlers.current.hangup(), mute: () => handlers.current.mute() });
+    service.current = binding;
     return () => {
-      epoch.current++; subscription.remove();
+      service.current = null; epoch.current++; binding.dispose();
       if (autoStopTimer.current !== null) clearTimeout(autoStopTimer.current);
       const controller = call.current; void controller?.stop();
       if (!controller) { releaseMic.current?.(); releaseMic.current = undefined; }
     };
   }, []);
+  useEffect(() => { service.current?.sync(state); }, [state.phase, state.muted]);
   // Annotation owns its auto-started call until the exact final was spoken or 90s passed.
   // Receipt acceptance closes the tray but is never evidence that playback has drained.
   const annotating = annotate.use(s => s.active);

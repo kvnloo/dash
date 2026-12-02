@@ -1,6 +1,6 @@
 // One app-wide dotted hero: pointer events pass through everywhere except the orb itself.
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, AppState, BackHandler, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { debugNavigationRef } from "../debug/nav";
 import type { VoiceState } from "../lib/continuous-voice";
@@ -32,8 +32,14 @@ export function VoiceOrbOverlay({ state, onMute, onEnd }: { state: VoiceState; o
   const [voiceScreen, setVoiceScreen] = useState(() => debugNavigationRef.getCurrentRoute()?.name === "Voice");
   const requested = attention.use(value => value);
   const [highlight, setHighlight] = useState(false);
+  const [foreground, setForeground] = useState(AppState.currentState !== "background");
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", next => setForeground(next !== "background"));
+    return () => subscription.remove();
+  }, []);
   const live = state.phase !== "idle" && state.phase !== "error";
-  const visible = live && !annotating && !learning && !voiceScreen;
+  // The call keeps running in the background; only the orb's animation stops while nobody can see it.
+  const visible = live && foreground && !annotating && !learning && !voiceScreen;
   const { orb, theme } = voiceOrbStyle.use(value => value);
   const reduce = useReducedMotion();
   const settings = store.use(value => value.settings);
