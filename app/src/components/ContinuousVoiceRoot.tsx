@@ -96,7 +96,6 @@ export function ContinuousVoiceRoot({ children }: { children: ReactNode }): Reac
   const micRelease = useRef(new VoiceMicReleaseGate());
   const desiredMute = useRef(false);
   const autoStarted = useRef(false);
-  /** When an owner-started call was paused by leaving Dash; null when there is nothing to resume. */
   const pendingFinals = useRef(new Set<string>());
   const successfulAnnotation = useRef(false);
   const autoStopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -324,7 +323,7 @@ export function ContinuousVoiceRoot({ children }: { children: ReactNode }): Reac
   const handlers = useRef({ hangup: () => {}, mute: () => {} });
   handlers.current = { hangup: () => void stop(), mute };
   useEffect(() => {
-    const binding = bindCallService(callServiceHost, { hangup: () => handlers.current.hangup(), mute: () => handlers.current.mute() });
+    const binding = bindCallService(callServiceHost, { hangup: () => handlers.current.hangup(), mute: () => handlers.current.mute(), startFailed: error => console.warn("[voice] call service did not start", error) });
     service.current = binding;
     return () => {
       service.current = null; epoch.current++; binding.dispose();

@@ -78,3 +78,20 @@ describe("call foreground service lifecycle", () => {
     binding.dispose();
   });
 });
+
+describe("call foreground service start failure", () => {
+  test("a refused start is reported, not thrown, and the next sync retries", () => {
+    const { host, log } = fakeHost();
+    let fail = true;
+    host.start = muted => { if (fail) throw new Error("not allowed"); log.push(`start:${muted}`); };
+    const errors: unknown[] = [];
+    const binding = bindCallService(host, { ...noop, startFailed: e => errors.push(e) });
+    binding.sync({ phase: "connecting", muted: false });
+    expect(errors).toHaveLength(1);
+    binding.sync({ phase: "idle", muted: false });
+    expect(log).toEqual([]);
+    fail = false;
+    binding.sync({ phase: "listening", muted: false });
+    expect(log).toEqual(["start:false"]);
+  });
+});

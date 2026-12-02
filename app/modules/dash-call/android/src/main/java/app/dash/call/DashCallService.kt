@@ -45,13 +45,13 @@ class DashCallService : Service() {
     super.onDestroy()
   }
 
-  /** Hang up from the notification: JS owns the call, so ask it; with no JS listener just end the service. */
   /** Mute state shown on the notification; the module calls this only while the service runs. */
   private fun showMuted(value: Boolean) {
     muted = value
     getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
   }
 
+  /** Hang up from the notification: JS owns the call, so ask it; with no JS listener just end the service. */
   private fun hangup() {
     val listener = DashCallBridge.listener
     if (listener != null) listener(DashCallBridge.HANGUP) else shutdown()

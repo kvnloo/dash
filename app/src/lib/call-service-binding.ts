@@ -15,7 +15,7 @@ export const callServiceWanted = (phase: VoiceState["phase"]): boolean => phase 
  * Ties the service to the call phase and nothing else: running exactly while a call is up, whatever
  * the app's foreground state. Idempotent, so every render can call sync().
  */
-export function bindCallService(host: CallServiceHost | null, handlers: { hangup(): void; mute(): void }) {
+export function bindCallService(host: CallServiceHost | null, handlers: { hangup(): void; mute(): void; startFailed?(error: unknown): void }) {
   let running = false;
   let muted = false;
   const unsubscribe = host?.onAction(action => { if (action === "hangup") handlers.hangup(); else handlers.mute(); });
@@ -26,7 +26,11 @@ export function bindCallService(host: CallServiceHost | null, handlers: { hangup
         if (running) { running = false; host.stop(); }
         return;
       }
-      if (!running) { running = true; muted = state.muted; host.start(muted); return; }
+      if (!running) {
+        // Android may refuse the start (not visible, missing permission). Stay not-running so the next phase change retries.
+        try { host.start(state.muted); running = true; muted = state.muted; } catch (error) { handlers.startFailed?.(error); }
+        return;
+      }
       if (muted !== state.muted) { muted = state.muted; host.setMuted(muted); }
     },
     dispose(): void { unsubscribe?.(); if (running) { running = false; host?.stop(); } },

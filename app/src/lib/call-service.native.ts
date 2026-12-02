@@ -1,6 +1,6 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import { requireOptionalNativeModule } from "expo-modules-core";
-import { Platform } from "react-native";
+import { PermissionsAndroid, Platform } from "react-native";
 import type { CallServiceHost } from "./call-service-binding";
 
 interface CallModule {
@@ -13,7 +13,11 @@ const native = Platform.OS === "android" && Constants.executionEnvironment !== E
   ? requireOptionalNativeModule<CallModule>("DashCall") : null;
 
 export const callServiceHost: CallServiceHost | null = native && {
-  start: muted => native.start(muted),
+  start: muted => {
+    native.start(muted);
+    // Android 13+: without this the service runs but its Hang up / Mute notification stays hidden.
+    if (Platform.Version >= 33) void PermissionsAndroid.request("android.permission.POST_NOTIFICATIONS" as never).catch(() => {});
+  },
   stop: () => native.stop(),
   setMuted: muted => native.setMuted(muted),
   onAction: listener => {
