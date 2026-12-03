@@ -17,18 +17,18 @@ check_apk_inclusion() {
   fi
 
   # Dex strings contain JVM class descriptors, including the L...; delimiters.
+  # Expo SDK 57's ExpoModulesPackageList.kt registers modules via typed ::class.java
+  # references (compiled to L...; descriptors in dex), not dotted class-name strings.
   local -a required_classes=(
+    'Lexpo/modules/ExpoModulesPackageList;'
     'Lapp/dash/dex/DashDexModule;'
     'Lapp/dash/dex/DashPadActivity;'
-    'app.dash.dex.DashDexModule'
     'Lapp/dash/cutout/DashCutoutModule;'
     'Lapp/dash/share/DashShareModule;'
+    'Lapp/dash/call/DashCallModule;'
     'Lapp/dash/call/DashCallService;'
     'Lcom/oney/WebRTCModule/WebRTCModule;'
     'Lorg/webrtc/PeerConnectionFactory;'
-    'app.dash.cutout.DashCutoutModule'
-    'app.dash.share.DashShareModule'
-    'app.dash.call.DashCallModule'
   )
   if [ -d app/modules/dash-audio-route ]; then
     required_classes+=('Lapp/dash/audio/DashAudioRouteModule;')
