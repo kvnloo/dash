@@ -23,10 +23,12 @@ check_apk_inclusion() {
     'app.dash.dex.DashDexModule'
     'Lapp/dash/cutout/DashCutoutModule;'
     'Lapp/dash/share/DashShareModule;'
+    'Lapp/dash/call/DashCallService;'
     'Lcom/oney/WebRTCModule/WebRTCModule;'
     'Lorg/webrtc/PeerConnectionFactory;'
     'app.dash.cutout.DashCutoutModule'
     'app.dash.share.DashShareModule'
+    'app.dash.call.DashCallModule'
   )
   if [ -d app/modules/dash-audio-route ]; then
     required_classes+=('Lapp/dash/audio/DashAudioRouteModule;')

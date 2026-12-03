@@ -80,18 +80,15 @@ test('main-bar mic starts Live voice inside Dash with no Voice screen and resume
   expect(target).toMatchObject({ session: 'army-fixture-session' });
   await expect(pill).toHaveAttribute('aria-label', 'Voice status: listening', { timeout: 15000 });
 
-  // Leave Dash: the mic pauses (Android gives a backgrounded app none) and says it will resume.
+  // Leave Dash: the call stays up (the native foreground service keeps the mic). No pause, no new realtime call.
   await setVisible(page, false);
-  await expect(page.getByTestId('voice-error')).toHaveText(/^Mic paused while Dash was in the background/, { timeout: 10000 });
-  // Come back: the call resumes by itself, bound to the same chat.
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId('voice-error')).toHaveCount(0);
   await setVisible(page, true);
   await expect(pill).toHaveAttribute('aria-label', 'Voice status: listening', { timeout: 15000 });
-  await expect.poll(() => sessions(voiceBroker.calls()).length, { message: 'a fresh realtime call after returning' }).toBe(2);
-  expect(targetOf(sessions(voiceBroker.calls())[1])).toEqual(target);
-  await expect.poll(() => asks().length, { message: 'the resumed call keeps talking to the chat' }).toBe(2);
-  expect(asks()[1]?.body).toMatchObject({ arguments: { question: 'ARMY voice hello' } });
+  expect(sessions(voiceBroker.calls()), 'leaving and returning keeps the same realtime call').toHaveLength(1);
   await expect(page.getByTestId('voice-caption')).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath('resumed-after-return-390.png') });
+  await page.screenshot({ path: info.outputPath('call-kept-after-return-390.png') });
 
   // During the call the main mic shows the call and brings it forward; it never opens the Voice screen.
   const callMic = page.getByRole('button', { name: /^Live call, (listening|hearing|thinking|speaking)\. Show voice orb$/ }).first();
@@ -105,7 +102,7 @@ test('main-bar mic starts Live voice inside Dash with no Voice screen and resume
   await expect.poll(() => voiceBroker.calls().filter(call => /^\/v1\/sessions\/[^/]+\/end$/.test(call.path) && call.method === 'POST').length).toBeGreaterThanOrEqual(1);
   await page.getByRole('button', { name: 'Live voice', exact: true }).first().click({ noWaitAfter: true });
   await expect(pill).toHaveAttribute('aria-label', 'Voice status: listening', { timeout: 15000 });
-  expect(targetOf(sessions(voiceBroker.calls())[2])).toEqual(target);
+  expect(targetOf(sessions(voiceBroker.calls())[1])).toEqual(target);
   await expect(page.getByTestId('voice-caption')).toHaveCount(0);
   await page.getByTestId('voice-end').click({ noWaitAfter: true });
   await expect(pill).toHaveAttribute('aria-label', 'Voice status: idle');
