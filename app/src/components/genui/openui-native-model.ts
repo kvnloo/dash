@@ -15,6 +15,7 @@ export type OpenUINode =
   | { type: "Table"; columns: string[]; rows: string[][] }
   | { type: "Callout"; tone: string; text: string }
   | { type: "Roadmap"; handle: "dash-roadmap" }
+  | { type: "AodlTopology" }
   | { type: "EphemeralCard"; kind: EphemeralKind; app: string };
 
 type RowBase = {
@@ -35,6 +36,7 @@ export type OpenUILayoutRow = RowBase & (
   | { type: "Table"; columns: string[]; rows: string[][] }
   | { type: "Callout"; tone: string; text: string }
   | { type: "Roadmap"; handle: string }
+  | { type: "AodlTopology" }
   | { type: "EphemeralCard"; kind: EphemeralKind; app: string }
 );
 
@@ -87,6 +89,9 @@ export function layoutModel(root: OpenUINode): OpenUILayoutRow[] {
         break;
       case "Roadmap":
         rows.push({ ...base, type: "Roadmap", handle: node.handle, accessibilityLabel: "Roadmap" });
+        break;
+      case "AodlTopology":
+        rows.push({ ...base, type: "AodlTopology", accessibilityLabel: "AODL topology" });
         break;
       case "EphemeralCard":
         rows.push({ ...base, type: "EphemeralCard", kind: node.kind, app: node.app, accessibilityLabel: `${node.app} ${node.kind} card` });

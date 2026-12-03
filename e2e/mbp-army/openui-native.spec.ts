@@ -39,6 +39,30 @@ test('OpenUI reply rejects components outside the static catalog without exposin
  await expect.poll(async () => readFile(join(bridge.dir, 'army-acp-turns.jsonl'), 'utf8')).toContain('ARMY_OPENUI_INVALID');
 });
 
+test('Ripple shows the declared AODL stages and opens stage details', async ({ page, bridge }) => {
+ await openChat(page, bridge);
+ await chooseHarness(page, 'Hermes');
+ await send(page, 'ARMY_AODL_TOPOLOGY');
+ const graph = page.getByTestId('ripple-aodl-topology');
+ await expect(graph.getByRole('heading', { name: 'Memory swarm v3' })).toBeVisible();
+ const stages = ['Probe swarm', 'Build engine', 'Generated graph', 'Integrate', 'Kevin gate'];
+ await expect(graph.getByRole('button')).toHaveCount(stages.length);
+ for (const [index, stage] of stages.entries()) {
+  await expect(graph.getByRole('button').nth(index)).toHaveAccessibleName(stage);
+  if (index > 0) await expect(graph.getByLabel(`${stages[index - 1]} precedes ${stage}`, { exact: true })).toBeVisible();
+ }
+ await expect(graph.getByText('Fan-out · 6 scouts', { exact: true })).toBeVisible();
+ await expect(graph.getByText('Fan-out · Best of N · ABAB critic loop · Arena', { exact: true })).toBeVisible();
+ await expect(graph.getByText('↶ Re-plan → Build engine · max 1', { exact: true })).toBeVisible();
+ const gate = graph.getByRole('button', { name: 'Kevin gate', exact: true });
+ await gate.click();
+ await expect(gate).toHaveAttribute('aria-expanded', 'true');
+ await expect(graph.getByText('Human approval required before any post.')).toBeVisible();
+ await expect(graph.getByText('No live card or receipt reported.')).toBeVisible();
+ await gate.click();
+ await expect(graph.getByText('Kevin gate details')).toHaveCount(0);
+});
+
 for (const format of ['GenUI', 'OpenUI']) {
  test(`${format} JSON reply still renders a native card`, async ({ page, bridge }) => {
   await openChat(page, bridge);

@@ -136,6 +136,8 @@
      "tests": ["Chats paired with groot lists mbp live and native finished chats and retains the last good peer roster"]},
     {"id": "remote-host-identity", "title": "Long machine names retain distinct native-session routes",
      "tests": ["each long-named host opens and sends to its own native session route"]},
+    {"id": "ripple-aodl-topology", "title": "Ripple renders a declared AODL topology with inspectable stages",
+     "tests": ["Ripple shows the declared AODL stages and opens stage details"]},
     {"id": "openui-native-catalog", "title": "Agent OpenUI blocks use the bounded static catalog and accessible native cards (#114, PRs #484 and #488), retaining GenUI JSON",
      "tests": ["OpenUI reply streams into accessible native catalog cards instead of source",
                "OpenUI reply rejects components outside the static catalog without exposing source",

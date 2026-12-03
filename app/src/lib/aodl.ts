@@ -47,6 +47,17 @@ export function aodlGraphView(): ComponentType<GraphViewProps> | null {
   return isComponent<GraphViewProps>(value) ? value : null;
 }
 
+export type TopologyGlyphProps = {
+  topologyId: "swarm" | "paired" | "parallel" | "ring" | "cluster" | "solo";
+  size: 24 | 40;
+  state: "paused";
+};
+
+export function aodlTopologyGlyph(): ComponentType<TopologyGlyphProps> | null {
+  const value = aodl()?.TopologyGlyph;
+  return isComponent<TopologyGlyphProps>(value) ? value : null;
+}
+
 /** aodl-views' own Dash roster adapter: hosts -> chats graph. */
 export function aodlGraphFromRoster(hosts: unknown): AodlGraph | null {
   const fn = aodl()?.fromDashRoster;

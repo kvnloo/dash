@@ -1,0 +1,282 @@
+{
+  "specVersion": "0.2",
+  "graphId": "memory-swarm-v3",
+  "revision": 0,
+  "intentGraph": {
+    "nodes": [
+      {
+        "id": "probe",
+        "kind": "task",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "engine",
+        "kind": "task",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "generated",
+        "kind": "task",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "integrate",
+        "kind": "task",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "execute"
+        ],
+        "lifecycle": "declared"
+      },
+      {
+        "id": "gate",
+        "kind": "humanGate",
+        "ports": [
+          {
+            "id": "in",
+            "direction": "in",
+            "schema": "Task"
+          },
+          {
+            "id": "out",
+            "direction": "out",
+            "schema": "Task"
+          }
+        ],
+        "capabilities": [
+          "approve"
+        ],
+        "lifecycle": "declared"
+      }
+    ],
+    "edges": [
+      {
+        "id": "probe-to-engine",
+        "relation": "dependency",
+        "from": "probe",
+        "to": "engine",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "a1b0cbe398779affc9b1a54bbf004776b916a8287abec7c755a3e801b86a0232"
+        }
+      },
+      {
+        "id": "engine-to-generated",
+        "relation": "dependency",
+        "from": "engine",
+        "to": "generated",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "a1b0cbe398779affc9b1a54bbf004776b916a8287abec7c755a3e801b86a0232"
+        }
+      },
+      {
+        "id": "generated-to-integrate",
+        "relation": "dependency",
+        "from": "generated",
+        "to": "integrate",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "a1b0cbe398779affc9b1a54bbf004776b916a8287abec7c755a3e801b86a0232"
+        }
+      },
+      {
+        "id": "integrate-to-gate",
+        "relation": "dependency",
+        "from": "integrate",
+        "to": "gate",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "a1b0cbe398779affc9b1a54bbf004776b916a8287abec7c755a3e801b86a0232"
+        }
+      },
+      {
+        "id": "replan",
+        "relation": "observation",
+        "from": "generated",
+        "to": "engine",
+        "fromPort": "out",
+        "toPort": "in",
+        "delivery": {
+          "order": "ordered",
+          "idempotent": true,
+          "maxRetries": 0
+        },
+        "authority": {
+          "grant": [],
+          "delegationDepth": 0
+        },
+        "provenance": {
+          "sourceHash": "a1b0cbe398779affc9b1a54bbf004776b916a8287abec7c755a3e801b86a0232"
+        }
+      }
+    ]
+  },
+  "policies": {
+    "kinds": [
+      "sequence",
+      "retry",
+      "human_gate"
+    ],
+    "fanIn": "all",
+    "dynamic": {
+      "allowed": false,
+      "maxChildren": 0,
+      "maxDepth": 0
+    },
+    "protocol": "intent-contract",
+    "stages": {
+      "probe": {
+        "title": "Probe swarm",
+        "patterns": [
+          "fanout"
+        ],
+        "scouts": 6
+      },
+      "engine": {
+        "title": "Build engine",
+        "patterns": [
+          "solo_check"
+        ]
+      },
+      "generated": {
+        "title": "Generated graph",
+        "patterns": [
+          "fanout",
+          "best_of_n",
+          "abab",
+          "arena"
+        ]
+      },
+      "integrate": {
+        "title": "Integrate",
+        "patterns": [
+          "solo"
+        ]
+      },
+      "gate": {
+        "title": "Kevin gate",
+        "patterns": [
+          "human_gate"
+        ]
+      }
+    },
+    "replan": {
+      "edgeId": "replan",
+      "maxAttempts": 1,
+      "triggers": [
+        "contradiction",
+        "plateau",
+        "surprise"
+      ]
+    }
+  },
+  "constraints": {
+    "budgets": {
+      "attention": 1
+    },
+    "termination": {
+      "on": "humanGate.approved"
+    }
+  },
+  "provenance": {
+    "source": "kanban:t_782f8d71#9205",
+    "sourceHash": "a1b0cbe398779affc9b1a54bbf004776b916a8287abec7c755a3e801b86a0232"
+  }
+}
