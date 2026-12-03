@@ -8,4 +8,5 @@ version = '1.0.0'
 
 android {
   namespace 'app.dash.wallpaper'
+  defaultConfig { versionCode 1; versionName '1.0.0' }
 }
