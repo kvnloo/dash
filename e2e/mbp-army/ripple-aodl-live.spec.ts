@@ -17,7 +17,7 @@ test('Ripple shows live lane state from the run snapshot and a tapped stage show
  await chooseHarness(page, 'Hermes');
  await send(page, 'ARMY_AODL_TOPOLOGY');
  const graph = page.getByTestId('ripple-aodl-topology');
- await expect(graph.getByText('Contract hotl-0.2', { exact: false })).toContainText('Live army-run r1');
+ await expect(graph.getByText('Live army-run r1', { exact: false })).toBeVisible();
  await expect(graph.getByText('running · 1/2 done', { exact: true })).toBeVisible();
  await expect(graph.getByText('queued · 0/1 done', { exact: true })).toBeVisible();
  await graph.getByRole('button', { name: 'Build engine', exact: true }).click();

@@ -55,6 +55,7 @@ export function RippleAodlTopology() {
           accessibilityRole="button"
           accessibilityLabel={stage.title}
           accessibilityState={{ expanded }}
+          aria-expanded={expanded}
           onPress={() => select(expanded ? null : node.id)}
           style={[styles.node, expanded && styles.selected]}
         >
