@@ -34,9 +34,11 @@ function transcriptLink(href: string) {
 class TranscriptRenderer extends Renderer {
   onFileLink?: (target: FileLinkTarget) => void;
   onIntent?: (intent: LiveIntent) => boolean;
+  cardScope?: string;
   streaming = false;
   override code(code: string, language = ""): ReactNode {
-    return <GenerativeBlock key={this.getKey()} code={code} streaming={this.streaming} language={language.trim().toLowerCase().split(/\s/)[0] ?? ""} onIntent={this.onIntent} />;
+    const key = this.getKey();
+    return <GenerativeBlock key={key} cardScope={this.cardScope && !this.streaming ? `${this.cardScope}/${key}` : undefined} code={code} streaming={this.streaming} language={language.trim().toLowerCase().split(/\s/)[0] ?? ""} onIntent={this.onIntent} />;
   }
   override link(children: string | ReactNode[], href: string, style?: TextStyle): ReactNode {
     if (isImageRef(href)) return <InlineImage key={this.getKey()} href={href} label="Image" />;
@@ -109,7 +111,7 @@ function ReplySelectionSheet({ source, selection, onSelection, onCancel, onReply
   </Modal>;
 }
 
-export const Markdown = memo(function Markdown({ text, conversationId, onIntent, streaming = false }: { text: string; conversationId?: string; onIntent?: (intent: LiveIntent) => boolean; streaming?: boolean }) {
+export const Markdown = memo(function Markdown({ text, conversationId, onIntent, cardScope, streaming = false }: { text: string; conversationId?: string; onIntent?: (intent: LiveIntent) => boolean; cardScope?: string; streaming?: boolean }) {
   const [pendingSelection, setPendingSelection] = useState<PendingReplySelection | null>(null);
   const [range, setRange] = useState<SelectionRange | null>(null);
   const [filePreview, setFilePreview] = useState<FileLinkTarget | null>(null);
@@ -117,7 +119,7 @@ export const Markdown = memo(function Markdown({ text, conversationId, onIntent,
   const prepared = useMemo(() => linkifyMarkdown(prepareGenerativeMarkdown(text, flowMode), !streaming, sourceHref), [text, streaming]);
   // Android and web use the quote-selection sheet; iOS keeps native text selection.
   // Browser-native selection can cancel the Pressable long press before the sheet opens.
-  const renderer = useMemo(() => { const renderer = new TranscriptRenderer({ selectable: Platform.OS === "ios" }); renderer.onIntent = onIntent; renderer.onFileLink = conversationId ? setFilePreview : undefined; renderer.streaming = streaming; return renderer; }, [prepared, conversationId, onIntent, streaming]);
+  const renderer = useMemo(() => { const renderer = new TranscriptRenderer({ selectable: Platform.OS === "ios" }); renderer.onIntent = onIntent; renderer.onFileLink = conversationId ? setFilePreview : undefined; renderer.cardScope = cardScope; renderer.streaming = streaming; return renderer; }, [prepared, conversationId, onIntent, cardScope, streaming]);
   const nodes = useMarkdown(prepared, { renderer, styles, colorScheme: "dark" });
   const onLongPress = () => {
     if (Platform.OS === "ios" || annotate.get().active) return;

@@ -28,6 +28,7 @@ import { WindowDock, WindowPill, useDisplayCutout, useWindowMorph } from "../com
 import { backTarget, hostIdentity, pillGeometry, pillPrimary, pillReserve, pillStatus, surfaceValue, type IdentityInput } from "../lib/chat-window";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Composer } from "../components/Composer";
+import { EphemeralPinDock, EphemeralPins } from "../components/genui/EphemeralPins";
 import { composerPlaceholder } from "./composer-placeholder";
 import { sessionViewerLabel } from "./session-viewer-label";
 import { KeyboardDock, KeyboardInsetView } from "../components/KeyboardDock";
@@ -585,6 +586,7 @@ export function ChatScreen({ navigation, route }: ScreenProps<"Chat">) {
     {permissionCards.map(record => <PermissionCard key={record.turnId + "/" + record.requestId} requestId={record.requestId} turnId={record.turnId}
       options={record.options} deadlineAt={record.deadlineAt} phase={record.phase} onChoose={optionId => permissionRequests.decide(record, optionId)} />)}
     {conversation && !liveOn ? <QueuedStack conversation={conversation} canSteer={online && !targetError && canSteer(harnessId, conversation.sessionId, thinking.phase, liveOn)} onSteer={() => { const payload = takeQueuedForSteer(conversation.id); if (payload) sendTurn(payload.text, payload.attachments, conversation, "steer"); }} /> : null}
+    {!liveOn ? <EphemeralPinDock /> : null}
     <Composer
       draftKey={conversation?.id}
       context={context}
@@ -650,6 +652,7 @@ export function ChatScreen({ navigation, route }: ScreenProps<"Chat">) {
   // Ambient orb loops force a Fabric commit of the whole transcript every frame (UI thread 100%, p50 36 ms).
   // Keep them still in the chat; ShimmerText (Skia) still shows live activity.
   return (
+    <EphemeralPins thread={conversation?.id}>
     <OrbActivity active={false}>
     {/* collapsable={false}: see useThemedSurface. */}
     <Animated.View collapsable={false} style={[styles.screen, wallpaper && { backgroundColor: "transparent" }, { paddingTop: windowed ? pillReserve(pill, deviceTop) : insets.top }, themedSurface, morph.style]} renderToHardwareTextureAndroid={morph.settling} aria-busy={windowed && morph.settling} testID={windowed ? "chat-window" : undefined}>{wallpaper || themedSurface ? null : <Canvas />}
@@ -765,6 +768,7 @@ export function ChatScreen({ navigation, route }: ScreenProps<"Chat">) {
       />
     </Animated.View>
     </OrbActivity>
+    </EphemeralPins>
   );
 }
 

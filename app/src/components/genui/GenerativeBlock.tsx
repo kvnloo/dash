@@ -14,7 +14,7 @@ import DiagramDOM from "./DiagramDOM";
 import { GenUI } from "./GenUI";
 import { InlineHTML } from "./InlineHTML";
 const palette = { bg: colors.bg, text: colors.text, gold: colors.gold, muted: colors.textFaint };
-export function GenerativeBlock({ code, language, onIntent, streaming = false }: { code: string; language: string; onIntent?: (intent: LiveIntent) => boolean; streaming?: boolean }) {
+export function GenerativeBlock({ code, language, onIntent, cardScope, streaming = false }: { code: string; language: string; onIntent?: (intent: LiveIntent) => boolean; cardScope?: string; streaming?: boolean }) {
   const diagram = useMemo(() => language === "mermaid" ? parseMermaid(code) : null, [language, code]);
   const widgets = useMemo(() => language === "genui" || language === "openui" ? parseGenUI(code) : null, [language, code]);
   const catalog = useMemo(() => language === "openui-lang" ? parseOpenUI(code, !streaming) : null, [code, language, streaming]);
@@ -27,7 +27,7 @@ export function GenerativeBlock({ code, language, onIntent, streaming = false }:
     <View style={loading.row}>{state === "loading" && !reduced ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}<Text style={loading.label}>{state === "loading" ? "Building interface…" : "Interface could not be rendered. Ask me to regenerate it."}</Text></View>
     {state === "loading" ? [90, 65, 80].map((width, i) => <View key={i} style={[loading.line, { width: `${width}%` }]} />) : null}
   </View>;
-  if (catalog?.state === "ready") return <OpenUINative tree={catalog.tree} onIntent={onIntent} />;
+  if (catalog?.state === "ready") return <OpenUINative tree={catalog.tree} onIntent={onIntent} cardScope={cardScope} />;
   if (diagram) return <DiagramDOM key={code} diagram={diagram} palette={palette} dom={{ style: { height: 350 }, scrollEnabled: false, useExpoDOMWebView: false }} />;
   if (widgets) return <GenUI key={code} widgets={widgets} onIntent={onIntent} />;
   if (language === "html" && code.length <= 200000) return <InlineHTML source={code} />;

@@ -92,7 +92,7 @@ function Disclosure({ lines }: { lines: string[] }) {
 }
 function Answer({ text, conversationId, turnId, detailMode, streaming = false }: { text: string; conversationId?: string; turnId: string; detailMode: DetailMode; streaming?: boolean }) {
   const parts = splitThinking(text);
-  return <>{parts.thinking ? <ReplyBlocks turnId={turnId} parts={[{ kind: "reasoning", text: parts.thinking }]} mode={detailMode} /> : null}{parts.text ? <Markdown conversationId={conversationId} text={parts.text} streaming={streaming} onIntent={intent => sendInlineIntent(turnId, intent)} /> : null}</>;
+  return <>{parts.thinking ? <ReplyBlocks turnId={turnId} parts={[{ kind: "reasoning", text: parts.thinking }]} mode={detailMode} /> : null}{parts.text ? <Markdown conversationId={conversationId} text={parts.text} cardScope={turnId} streaming={streaming} onIntent={intent => sendInlineIntent(turnId, intent)} /> : null}</>;
 }
 
 function ThinkingMarker({ turnState, waiting = false }: { harnessId?: string; turnState: AssistantState; waiting?: boolean }) {
