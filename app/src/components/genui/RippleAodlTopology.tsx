@@ -4,6 +4,11 @@ import { z } from "zod";
 import contract from "../../catalog/memory-swarm-v3.json";
 import { aodlTopologyGlyph, type TopologyGlyphProps } from "../../lib/aodl";
 import { colors, radius, space, type } from "../../theme";
+import { store } from "../../store/app";
+import { useSwarmSnapshot } from "../../lib/useSwarmSnapshot";
+import { stageRollup, type SwarmState, type SwarmStage } from "../../../../shared/swarm-live";
+
+const stateColor: Record<SwarmState, string> = { queued: colors.textMuted, running: colors.gold, done: colors.ok, failed: colors.danger, blocked: colors.warn };
 
 const patterns = {
   fanout: { label: "Fan-out", glyph: "swarm" },
@@ -27,16 +32,21 @@ const Glyph = aodlTopologyGlyph();
 
 export function RippleAodlTopology() {
   const [selected, select] = useState<string | null>(null);
+  const settings = store.use(s => s.settings);
+  const live = useSwarmSnapshot(settings);
+  const liveMatches = live;
   return <View style={styles.graph} testID="ripple-aodl-topology">
     <View style={styles.heading}>
       <Text style={styles.kicker}>RIPPLE · AODL</Text>
       <Text style={styles.title} accessibilityRole="header">Memory swarm v3</Text>
-      <Text style={styles.muted}>{`Contract ${contract.specVersion} · Revision ${contract.revision} · No live snapshot`}</Text>
+      <Text style={styles.muted}>{`Contract ${contract.specVersion} · Revision ${contract.revision} · ${liveMatches ? `Live ${liveMatches.contractId} r${liveMatches.revision}` : "No live snapshot"}`}</Text>
     </View>
     {contract.intentGraph.nodes.map(node => {
       const stage = stages[node.id];
       if (!stage) return null;
       const expanded = node.id === selected;
+      const rollup = stageRollup(liveMatches, node.id as SwarmStage);
+      const laneNodes = liveMatches?.nodes.filter(n => n.stage === node.id) ?? [];
       const parent = dependencyEdges.find(edge => edge.to === node.id);
       const parentTitle = parent && stages[parent.from]?.title;
       return <Fragment key={node.id}>
@@ -58,12 +68,17 @@ export function RippleAodlTopology() {
           <View style={styles.copy}>
             <Text style={styles.label}>{stage.title}</Text>
             <Text style={styles.muted}>{stage.patterns.map(pattern => patterns[pattern].label).join(" · ")}{stage.scouts ? ` · ${stage.scouts} scouts` : ""}</Text>
+            {rollup ? <Text style={[styles.muted, { color: stateColor[rollup.state] }]}>{`${rollup.state} · ${rollup.done}/${rollup.total} done`}</Text> : null}
           </View>
         </Pressable>
         {expanded ? <View style={styles.detail}>
           <Text style={styles.label}>{`${stage.title} details`}</Text>
           <Text style={styles.muted}>{node.kind === "humanGate" ? "Human approval required before any post." : "Declared in the orchestration contract."}</Text>
-          <Text style={styles.muted}>No live card or receipt reported.</Text>
+          {laneNodes.length ? laneNodes.map(n => <View key={n.id} style={styles.lane}>
+            <Text style={[styles.muted, { color: stateColor[n.state] }]}>{`${n.id} · ${n.state}`}</Text>
+            <Text style={styles.muted}>{`${n.title}`}</Text>
+            <Text selectable style={styles.muted}>{n.card ? `Card ${n.card}` : "No card"}{n.receipt ? ` · Receipt ${n.receipt.name}: ${n.receipt.passed} pass, ${n.receipt.failed} fail` : " · No receipt yet"}</Text>
+          </View>) : <Text style={styles.muted}>No live card or receipt reported.</Text>}
         </View> : null}
         {replan?.from === node.id ? <Text style={styles.loop}>{`↶ Re-plan → ${stages[replan.to]?.title ?? replan.to} · max ${contract.policies.replan.maxAttempts}`}</Text> : null}
       </Fragment>;
@@ -85,5 +100,6 @@ const styles = StyleSheet.create({
   edge: { ...type.small, color: colors.textMuted, marginLeft: space.md },
   loop: { ...type.small, color: colors.gold, marginLeft: space.md },
   detail: { padding: space.sm, gap: space.xs, borderLeftWidth: 1, borderLeftColor: colors.gold },
+  lane: { gap: 2, paddingVertical: space.xs },
   gate: { ...type.body, color: colors.gold, fontSize: 24 },
 });

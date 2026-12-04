@@ -106,6 +106,7 @@ import { TurnSummaries } from "./src/turn-summaries";
 import { createSupervisionHttpHandler } from "./src/supervision-http";
 import { createPostureHttpHandler } from "./src/posture-http";
 import { createOrchestraHttpHandler } from "./src/orchestra-http";
+import { createSwarmHttpHandler } from "./src/swarm-http";
 import { createHostsHttpHandler } from "./src/hosts-http";
 import { createPhoneQueueHttpHandler } from "./src/phone-queue-http";
 import { createRoadmapHttpHandler } from "./src/roadmap-http";
@@ -972,6 +973,7 @@ const handleChats = createChatsHttpHandler({
 const contextCompaction = compactionEnabled();
 const handleContext = contextHttp({ sessions: hermesSessions, compaction: contextCompaction });
 const handleOrchestra = createOrchestraHttpHandler({ authorize, roster: () => selfRoster(harnessList(), HOST) });
+const handleSwarm = createSwarmHttpHandler({ authorize });
 const handleHosts = createHostsHttpHandler({ authorize, hostId: () => SELF.id() });
 const handlePhoneQueue = createPhoneQueueHttpHandler({ authorize });
 const handleRoadmap = createRoadmapHttpHandler({ authorize });
@@ -1052,6 +1054,8 @@ const server = Bun.serve<SocketData>({
       if (phoneQueue) return cors(phoneQueue);
       const orchestra = await handleOrchestra(request);
       if (orchestra) return cors(orchestra);
+      const swarm = await handleSwarm(request);
+      if (swarm) return cors(swarm);
       const roadmap = await handleRoadmap(request);
       if (roadmap) return cors(roadmap);
       const pm = await handlePm(request);
