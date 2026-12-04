@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { parseSwarmSnapshot, stageRollup } from "./swarm-live";
 
 const base = { contractId: "c-r1", revision: 1, generatedAt: 1, nodes: [
-  { id: "E0", stage: "engine", state: "done", title: "E0 ingest", card: "t_310902c5", receipt: { name: "E0.receipt.json", passed: 3, failed: 0 } },
+  { id: "E0", stage: "engine", state: "done", title: "E0 ingest", card: "t_12345678", receipt: { name: "E0.receipt.json", passed: 3, failed: 0 } },
   { id: "Q0", stage: "engine", state: "running", title: "Q0 canary" },
   { id: "G", stage: "generated", state: "queued", title: "G deps" },
 ] };
