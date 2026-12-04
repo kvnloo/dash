@@ -12,16 +12,29 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** A session's model config option: its id and every value its select offers (flat or grouped). */
+export interface AcpModelConfig { id: string; values: ReadonlySet<string> }
+
 /**
- * The id of the session's model config option, when the agent advertises one (ACP session
- * config options: `category: "model"`, or omp's `id: "model"`). Such agents (omp) take the
- * model through `session/set_config_option` and do not implement `session/set_model`.
+ * The session's model config option, when the agent advertises one (ACP session config
+ * options: `category: "model"`, or omp's `id: "model"`). omp and claude-agent-acp take the
+ * model only through `session/set_config_option`; codex-acp takes plain ids there and
+ * `id[effort]` ids only through `session/set_model`.
  */
-export function acpModelConfigId(session: unknown): string | undefined {
+export function acpModelConfig(session: unknown): AcpModelConfig | undefined {
   if (!record(session) || !Array.isArray(session.configOptions)) return undefined;
   const options = session.configOptions.filter(record);
   const model = options.find(option => option.category === "model") ?? options.find(option => option.id === "model");
-  return model && typeof model.id === "string" && model.id ? model.id : undefined;
+  if (!model || typeof model.id !== "string" || !model.id || !Array.isArray(model.options)) return undefined;
+  const values = new Set<string>();
+  for (const entry of model.options) {
+    if (!record(entry)) continue;
+    if (typeof entry.value === "string") values.add(entry.value);
+    else if (Array.isArray(entry.options)) {
+      for (const inner of entry.options) if (record(inner) && typeof inner.value === "string") values.add(inner.value);
+    }
+  }
+  return { id: model.id, values };
 }
 
 /** The current value of config option `configId` in a `session/set_config_option` result, if reported. */
@@ -316,7 +329,7 @@ export class AcpClient {
       loadSession: record(initialized.agentCapabilities) && initialized.agentCapabilities.loadSession === true,
     };
     this.phase = input.sessionId ? "session/load" : "session/new";
-    let modelConfigId: string | undefined;
+    let modelConfig: AcpModelConfig | undefined;
     if (input.sessionId) {
       if (!record(initialized.agentCapabilities) || initialized.agentCapabilities.loadSession !== true) {
         throw new Error("ACP session loading unavailable for this agent");
@@ -326,14 +339,14 @@ export class AcpClient {
       // Claude Code session is hundreds of MB); the phone already has the history. Else load.
       const resume = record(initialized.agentCapabilities.sessionCapabilities) && record(initialized.agentCapabilities.sessionCapabilities.resume);
       this.phase = resume ? "session/resume" : "session/load";
-      modelConfigId = acpModelConfigId(await this.request(this.phase, { sessionId: input.sessionId, cwd: input.cwd, mcpServers: [] }));
+      modelConfig = acpModelConfig(await this.request(this.phase, { sessionId: input.sessionId, cwd: input.cwd, mcpServers: [] }));
     } else {
       const session = await this.request("session/new", { cwd: input.cwd, mcpServers: [] });
       if (!record(session) || typeof session.sessionId !== "string" || !session.sessionId) {
         throw new Error("ACP agent did not provide a session id");
       }
       this.sessionId = session.sessionId;
-      modelConfigId = acpModelConfigId(session);
+      modelConfig = acpModelConfig(session);
     }
     if (this.catalogOnly) {
       if (!this.catalogs.has(this.sessionId)) {
@@ -348,14 +361,15 @@ export class AcpClient {
       return "metadata";
     }
     // Apply the exact selected model before any prompt. An unsupported model/method must
-    // reject this turn rather than silently run the host default. Agents that advertise a model
-    // config option (omp) take it through session/set_config_option; others use session/set_model.
+    // reject this turn rather than silently run the host default. A model the session's model
+    // config option offers goes through session/set_config_option; any other id through
+    // session/set_model (agents without config options, codex-acp `id[effort]`).
     if (input.model) {
       try {
-        if (modelConfigId) {
+        if (modelConfig?.values.has(input.model)) {
           this.phase = "session/set_config_option";
-          const result = await this.request("session/set_config_option", { sessionId: this.sessionId, configId: modelConfigId, value: input.model });
-          const current = acpConfigValue(result, modelConfigId);
+          const result = await this.request("session/set_config_option", { sessionId: this.sessionId, configId: modelConfig.id, value: input.model });
+          const current = acpConfigValue(result, modelConfig.id);
           if (current !== undefined && current !== input.model) throw new Error("ACP model config option not applied");
         } else {
           this.phase = "session/set_model";
