@@ -138,6 +138,8 @@
      "tests": ["each long-named host opens and sends to its own native session route"]},
     {"id": "ripple-aodl-topology", "title": "Ripple renders a declared AODL topology with inspectable stages",
      "tests": ["Ripple shows the declared AODL stages and opens stage details"]},
+    {"id": "ripple-aodl-live", "title": "Ripple shows live lane state, card and receipt per stage from the bridge's read-only run snapshot; unobserved stages stay unreported",
+     "tests": ["Ripple shows live lane state from the run snapshot and a tapped stage shows card and receipt"]},
     {"id": "openui-native-catalog", "title": "Agent OpenUI blocks use the bounded static catalog and accessible native cards (#114, PRs #484 and #488), retaining GenUI JSON",
      "tests": ["OpenUI reply streams into accessible native catalog cards instead of source",
                "OpenUI reply rejects components outside the static catalog without exposing source",
