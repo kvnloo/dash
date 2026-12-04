@@ -13,7 +13,7 @@ export interface TurnInput {
   /** Prompt text. Attachment paths are already listed in it (see src/attachments.ts). */
   text: string;
   cwd: string;
-  /** Explicit ACP session/set_model choice; never inferred from a host label. */
+  /** Explicit ACP model choice (model config option, else session/set_model); never inferred from a host label. */
   model?: string;
   sessionId?: string;
   profileId?: string;

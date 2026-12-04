@@ -63,6 +63,45 @@ test("composer model edit applies ACP set_model before prompting and rejects uns
   expect(afterCalls.some(line => line.includes('"method":"session/set_model"') && line.includes('"modelId":"army-unsupported"'))).toBe(true);
 });
 
+test.describe("OMP-shaped ACP model config option", () => {
+  // omp acp advertises the model as a `configOptions` select and has no session/set_model.
+  test.use({ bridgeOptions: { env: { ARMY_ACP_MODEL_CONFIG: "1" } } });
+
+  test("composer model edit on OMP applies the model config option before prompting and the turn runs on it", async ({ page, bridge }) => {
+    await openChat(page, bridge);
+    await page.getByTestId("composer-harness-button").click({ noWaitAfter: true });
+    await page.getByRole("button", { name: /^OMP/ }).last().click({ noWaitAfter: true });
+    await expect(page.getByTestId("composer-harness-button")).toContainText(/omp/i);
+    const editModel = page.getByTestId("composer-model-button");
+    await editModel.click({ noWaitAfter: true });
+    await page.getByTestId("composer-model-input").fill("google/gemini-3.5-flash-lite");
+    await page.getByRole("button", { name: "Apply model" }).click({ noWaitAfter: true });
+    await expect(editModel).toContainText("google/gemini-3.5-flash-lite");
+
+    await send(page, "ARMY_OMP_MODEL chosen model");
+    await expect(page.getByTestId("transcript-viewport").getByText(/ARMY_REPLY: ARMY_OMP_MODEL chosen model ARMY_RAN_ON google\/gemini-3\.5-flash-lite/)).toBeVisible({ timeout: 15000 });
+    const path = join(bridge.dir, "army-acp-calls.jsonl");
+    const calls = (await readFile(path, "utf8")).trim().split("\n");
+    expect(calls.some(line => line.includes('"method":"session/set_config_option"') && line.includes('"configId":"model"') && line.includes('"modelId":"google/gemini-3.5-flash-lite"'))).toBe(true);
+    expect(calls.some(line => line.includes('"method":"session/set_model"'))).toBe(false);
+    const turnsPath = join(bridge.dir, "army-acp-turns.jsonl");
+    const turns = (await readFile(turnsPath, "utf8")).trim().split("\n");
+    const modelSelected = turns.findIndex(line => line.includes('"event":"model"') && line.includes('"text":"google/gemini-3.5-flash-lite"'));
+    const prompted = turns.findIndex(line => line.includes('"event":"start"') && line.includes("ARMY_OMP_MODEL chosen model"));
+    expect(modelSelected).toBeGreaterThan(-1);
+    expect(prompted).toBeGreaterThan(modelSelected);
+
+    // A model the agent's select does not offer is still refused before any prompt.
+    await editModel.click({ noWaitAfter: true });
+    await page.getByTestId("composer-model-input").fill("army-unsupported");
+    await page.getByRole("button", { name: "Apply model" }).click({ noWaitAfter: true });
+    await send(page, "ARMY_OMP_MODEL must not run unsupported model");
+    await expect(page.getByTestId("transcript-viewport").getByText(/harness did not accept the selected model/i)).toBeVisible({ timeout: 15000 });
+    const after = (await readFile(turnsPath, "utf8")).trim().split("\n");
+    expect(after.some(line => line.includes('"event":"start"') && line.includes("must not run unsupported model"))).toBe(false);
+  });
+});
+
 test("composer shows only estimated live token speed and expires after the turn", async ({ page, bridge }) => {
   await openChat(page, bridge);
   await expect(page.getByTestId("composer-stat-rate")).toHaveCount(0);
