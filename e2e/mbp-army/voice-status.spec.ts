@@ -88,7 +88,7 @@ test.describe("explicitly disabled voice with configured identity", () => {
       env: {
         DASH_STT_ENGINE: "fixture",
         DASH_NATIVE_VOICE: "0",
-        DASH_Z0LIVE_BROKER: "https://voice-fixture.ts.net:8791",
+        DASH_Z0LIVE_BROKER: "https://voice-fixture.example.ts.net:8791",
       },
     },
   });
@@ -100,7 +100,7 @@ test.describe("explicitly disabled voice with configured identity", () => {
       const body: unknown = await response.json();
       expect(body).toMatchObject({
         stt: { ok: true }, ffmpeg: expect.any(Boolean), nativeVoice: false,
-        identity: true, broker: "https://voice-fixture.ts.net:8791",
+        identity: true, broker: "https://voice-fixture.example.ts.net:8791",
       });
     }
     const disallowed = await request.post(statusUrl(bridge), {

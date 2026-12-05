@@ -2,10 +2,11 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import type { GateItem } from "../../../shared/gate";
 import { object, type Api, ghApi } from "./github";
+import { factoryRepoDir } from "../local-config";
 export interface Project { id: string; project_repo: string; coordination_repo: string; promotion_queue_url?: string; civ: { city_id: string } }
 export function registry(): Project[] {
   // Read the canonical ref, never the other worker's checkout or a duplicated project list.
-  const raw: unknown = JSON.parse(execFileSync("git", ["show", "origin/HEAD:factory/projects.json"], { cwd: process.env.DASH_FACTORY_REPO ?? "/home/kvn/zer0/oss-factory", encoding: "utf8" }));
+  const raw: unknown = JSON.parse(execFileSync("git", ["show", "origin/HEAD:factory/projects.json"], { cwd: factoryRepoDir(), encoding: "utf8" }));
   const entries = object(raw).projects;
   if (!Array.isArray(entries)) throw new Error("Factory registry unavailable");
   return entries.map(v => {

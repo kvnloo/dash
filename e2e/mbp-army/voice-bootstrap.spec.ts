@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 const PROFILE = "default";
 const SESSION = "army-fixture-session";
-const BROKER = "https://voice-fixture.ts.net:8791";
+const BROKER = "https://voice-fixture.example.ts.net:8791";
 
 function bootstrap(request: APIRequestContext, bridge: Bridge, bearer: string, profile: string, session = SESSION, origin?: string) {
   return request.post("http://127.0.0.1:" + bridge.port + "/voice/bootstrap", {

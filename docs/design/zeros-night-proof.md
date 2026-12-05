@@ -22,11 +22,11 @@ Fonts are pinned Expo Google Fonts packages. They load before first UI paint. Th
 
 Every required frame is 390×844. The capture command also covers the harness picker, Orchestra detail, and the original renderer aliases.
 
-- Original before files, preserved without alteration: `/mnt/zer0models/project-artifacts/dash/zeros-ui-20261020/before/`.
-- Complete before rerender at baseline `2ba915d871303fd302ffb2f5bd2747cff3405185`: `screenshots/zeros-ui-before/` and `/mnt/zer0models/project-artifacts/dash/zeros-ui-20261020/before-regenerated/`.
-- After: `screenshots/debug/` and `/mnt/zer0models/project-artifacts/dash/zeros-ui-20261020/after/`.
-- Side-by-side pairs: `/mnt/zer0models/project-artifacts/dash/zeros-ui-20261020/pairs/`.
-- Proof Mono: `/mnt/zer0models/project-artifacts/dash/zeros-ui-20261020/proof-mono/`. Selected copies are committed under `screenshots/zeros-ui-proof-mono/`.
+- Original before files, preserved without alteration: `$DASH_ZER0_ROOT/project-artifacts/dash/zeros-ui-20261020/before/`.
+- Complete before rerender at baseline `2ba915d871303fd302ffb2f5bd2747cff3405185`: `screenshots/zeros-ui-before/` and `$DASH_ZER0_ROOT/project-artifacts/dash/zeros-ui-20261020/before-regenerated/`.
+- After: `screenshots/debug/` and `$DASH_ZER0_ROOT/project-artifacts/dash/zeros-ui-20261020/after/`.
+- Side-by-side pairs: `$DASH_ZER0_ROOT/project-artifacts/dash/zeros-ui-20261020/pairs/`.
+- Proof Mono: `$DASH_ZER0_ROOT/project-artifacts/dash/zeros-ui-20261020/proof-mono/`. Selected copies are committed under `screenshots/zeros-ui-proof-mono/`.
 
 Required filenames in both before/after sets:
 
@@ -44,7 +44,7 @@ bun run typecheck
 bun run lint
 bun scripts/mutate.ts
 cd app && bun run debug:shots --port 8108
-EXPO_PUBLIC_ZEROS_THEME=proof-mono bun run debug:shots --port 8110 --out /mnt/zer0models/project-artifacts/dash/zeros-ui-20261020/proof-mono
+EXPO_PUBLIC_ZEROS_THEME=proof-mono bun run debug:shots --port 8110 --out $DASH_ZER0_ROOT/project-artifacts/dash/zeros-ui-20261020/proof-mono
 ```
 
 `scripts/assert-living-night.mjs` exercises rendered geometry: real visible tab labels, contained `@`, focus-only chips above the dock, mono ended state, consistently stretched project cards, single-line composer, 44 px ordered control targets, truthful idle voice, and compact labelled approval metrics. It also clicks through tab switches, bridge details open/dismiss, compose/back, focus/blur, stop, voice appearance, and bulk confirmation/cancel without posting. The baseline fails the `@` assertion; the new renderer passes. `geometry.json` records every frame and browser page error.

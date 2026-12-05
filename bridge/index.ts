@@ -1,3 +1,4 @@
+import "./src/local-env"; // machine-specific settings from the gitignored .env.local; must stay first
 import { createVoiceTurbo } from "./src/voice-turbo";
 import { createAndroidUpdateHandler } from "./src/android-update";
 import { repositoryRoot } from "./src/chat-index/workspace";

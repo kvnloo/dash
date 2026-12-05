@@ -26,7 +26,7 @@ Frequent interactions must not trigger expensive work. Scrubbing updates the sel
 
 Every recommendation interaction should feed the accept/reject flywheel: stable suggestion ID, offered action, evidence/version, explicit response, eventual outcome and privacy boundary. Preview, scroll and dismiss are not rejection. Preserve “not now”, “wrong action” and “already done” as different feedback. Compare a learned ranker with a simple recency baseline on held-out outcomes before promotion. Do not silently upload chat text or turn navigation into training consent. This PR does not claim to install that event pipeline.
 
-ROLES-v0 is the local routing reference (canonical path: `/mnt/zer0models/workspace/zer0/data/operations/roles/ROLES-v0.md`). It distinguishes deterministic code, shadow decision models, builders and Kevin's scarce judgement. Keep deterministic navigation deterministic. A smol summary may condense a settled answer, but must be cached by answer revision, labelled as generated, and fall back immediately if unavailable. The main agent must not invent a substitute role API. Kevin retains taste, credentials, physical actions and irreversible approvals.
+ROLES-v0 is the local routing reference (canonical path: `$DASH_ZER0_ROOT/workspace/zer0/data/operations/roles/ROLES-v0.md`). It distinguishes deterministic code, shadow decision models, builders and Kevin's scarce judgement. Keep deterministic navigation deterministic. A smol summary may condense a settled answer, but must be cached by answer revision, labelled as generated, and fall back immediately if unavailable. The main agent must not invent a substitute role API. Kevin retains taste, credentials, physical actions and irreversible approvals.
 
 ## PR checklist
 

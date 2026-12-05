@@ -81,12 +81,12 @@ hook, so native Ctrl+K / Ctrl+N need a key-event bridge in `DashDex`
 
 Dash's installed Android package is `app.dash.mobile`. Expo Go and web still run, but do not register Dash as a share destination or enable native notifications.
 
-## Build on the MBP
+## Build on the laptop
 
-Run from the repository root. Do not run installs, prebuild, Gradle or test suites on groot.
+Run from the repository root. Do not run installs, prebuild, Gradle or test suites on the Linux host.
 
 ```sh
-/home/kvn/.local/bin/fleet-build --node mbp --android --cpus 2 --timeout 3600 \
+$HOME/.local/bin/fleet-build --node mbp --android --cpus 2 --timeout 3600 \
   --fetch .native-receipts --out <receipt-directory> \
   -- bash scripts/fleet-native-android.sh
 ```

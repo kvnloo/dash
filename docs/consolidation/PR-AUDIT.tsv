@@ -1,5 +1,5 @@
 pr	title	draft	base	head	sha	date	ahead	behind	verdict	evidence	action
-659	fix(bridge): list every chat and deliver every follow-up off groot (#493, #498)	False	main	fix/p1-493-missing-chats	b0ca65e3320c	2026-11-20	0	313	MERGED-EQUIVALENT	tip is an ancestor of staging	close (wave 1)
+659	fix(bridge): list every chat and deliver every follow-up off the Linux host (#493, #498)	False	main	fix/p1-493-missing-chats	b0ca65e3320c	2026-11-20	0	313	MERGED-EQUIVALENT	tip is an ancestor of staging	close (wave 1)
 654	chore(deps): bump actions/stale from 9 to 11	False	main	dependabot/github_actions/actions/stale-11	d5d6e7c66e6a	2026-11-07	1	951	STILL-UNIQUE	staging uses actions/stale@v9; bump to v11 not applied; PR targets main, not staging	Kevin decides
 653	chore(deps): bump actions/upload-artifact from 4 to 7	False	main	dependabot/github_actions/actions/upload-artifact-7	0b183fa74fd8	2026-11-07	1	317	STILL-UNIQUE	staging uses actions/upload-artifact@v4 (4x); bump to v7 not applied; PR targets main, not staging	Kevin decides
 652	chore(deps): bump actions/labeler from 5 to 7	False	main	dependabot/github_actions/actions/labeler-7	abd562e3fc32	2026-11-07	1	951	STILL-UNIQUE	staging uses actions/labeler@v5; bump to v7 not applied; PR targets main, not staging	Kevin decides

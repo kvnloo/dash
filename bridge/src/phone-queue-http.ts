@@ -59,7 +59,7 @@ export function normalizeDevices(body: unknown): PhoneQueueDevice[] | null {
     const batteryPct = percent(row, ["batteryPct", "battery_pct", "battery"]);
     const foreground = text(row, ["foreground", "foreground_app", "foregroundApp"]);
     const queued = count(row, ["queued", "queue_depth", "pending", "queue"]);
-    // The live service (groot phone-queue) reports `online`, `gate: {allowed, reason}`,
+    // The live service (the Linux host's phone-queue) reports `online`, `gate: {allowed, reason}`,
     // `lock_holder` and `owner_idle_s` instead of a state word; derive one from them.
     const gate = isRow(row.gate) ? row.gate : undefined;
     const gateReason = gate ? text(gate, ["reason"]) : undefined;

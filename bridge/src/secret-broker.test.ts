@@ -16,7 +16,7 @@ function harness(spawnOut: { stdout?: string; stderr?: string; exitCode?: number
     calls.push({ cmd, stdin: stdin.toString("utf8"), cwd });
     return { exitCode: spawnOut.exitCode ?? 0, stdout: Buffer.from(spawnOut.stdout ?? "ok\n"), stderr: Buffer.from(spawnOut.stderr ?? "") };
   };
-  const broker = new SecretBroker({ sudo: () => "/usr/bin/sudo", account: "kevin@studio", ttlMs, spawn, needsPassword: async () => true, log: (e, f) => logs.push(JSON.stringify({ e, ...f })) });
+  const broker = new SecretBroker({ sudo: () => "/usr/bin/sudo", account: "user@host1", ttlMs, spawn, needsPassword: async () => true, log: (e, f) => logs.push(JSON.stringify({ e, ...f })) });
   broker.subscribe(m => wire.push(m));
   return { broker, calls, logs, wire };
 }
@@ -33,7 +33,7 @@ describe("secure sudo broker", () => {
     await tick();
     const request = requestOf(h.wire);
     expect(request.command).toBe("apt install -y jq");
-    expect(request.account).toBe("kevin@studio");
+    expect(request.account).toBe("user@host1");
     await h.broker.submit(sealSecret(request, "hunter2-π", random));
     const result = await done;
     expect(result.outcome).toBe("delivered");

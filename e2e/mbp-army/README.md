@@ -46,9 +46,9 @@ previously failing unchanged-cursor race. Neither result is native acceptance.
 
 ## Mesh/native roster journey (#474, #476, #481)
 
-`mesh-roster.spec.ts` starts two isolated real bridges named `groot` and `mbp`, pairs the
-real web app only with groot, and checks both hosts' identically named live OMP sessions,
-finished Codex/Claude JSONL chats and mbp's nonzero Hosts count. `fixtures.ts` seeds only
+`mesh-roster.spec.ts` starts two isolated real bridges, hub and the mbp peer, pairs the
+real web app only with hub, and checks both hosts' identically named live OMP sessions,
+finished Codex/Claude JSONL chats and the peer's nonzero Hosts count. `fixtures.ts` seeds only
 external discovery and native files, never app stores or HTTP routes. Stopping the peer
 exercises last-good cache through an authenticated roster refresh and browser reload.
 The local-only peer endpoint is checked separately to prevent recursive mesh fanout.
@@ -70,9 +70,9 @@ live service or device changes are part of this journey.
 scratch HOME and recording `systemctl`/`loginctl` stand-ins (no real units are installed), and kills a
 real bridge with SIGKILL, then restarts it on its port the way a supervisor would. The paired web app
 reconnects and sends with no user action. The z0bridge journey shares one fixture authority
-(`fixture-z0bridge.ts`) between bridges. groot holds a `dash:chat` enrollment
+(`fixture-z0bridge.ts`) between bridges. hub holds a `dash:chat` enrollment
 (`bridgeOptions.peerIdentity`) and no `peer-roster-tokens.json`. A host on another authority refuses
-groot's minted token. After that host is enrolled with the same authority on the same port, its chats
+hub's minted token. After that host is enrolled with the same authority on the same port, its chats
 appear with no pairing on it. Real reboots and the phone are device checks (`docs/host-restart.md`).
 
 ## OpenUI / GenUI native reply journey

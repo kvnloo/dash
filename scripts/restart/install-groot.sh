@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Keep the Dash bridge (and the dev-client Metro) up across crashes and reboots on a Linux
-# host, with systemd --user. The Studio uses launchd KeepAlive; this is the groot half.
+# host, with systemd --user. A macOS host uses launchd KeepAlive; this is the Linux half.
 #
 #   scripts/restart/install-groot.sh               install dash-bridge.service, enable lingering,
 #                                                  enable + start it and the Metro units that exist

@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { zer0DataDir } from "./local-config";
 import { bearerToken, secretMatches } from "./bridge-security";
 import { parseKevinBatch } from "../../shared/supervision";
 
-export const DEFAULT_SUPERVISION_DIR = "/mnt/zer0models/workspace/zer0/data/operations/fsm/live";
+export const DEFAULT_SUPERVISION_DIR = join(zer0DataDir(), "operations", "fsm", "live");
 export function createSupervisionHttpHandler(options: { token: string; directory?: string }) {
   const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
   return async (request: Request): Promise<Response | null> => {

@@ -28,7 +28,7 @@ All agents (including future z0live/Ripple integrations) use the same contract:
 ```
 
 Resolve `target.repo` from the project's `project_repo` in
-`/home/kvn/zer0/oss-factory` using `git show origin/HEAD:factory/projects.json`.
+`$HOME/zer0/oss-factory` using `git show origin/HEAD:factory/projects.json`.
 The checkout is another worker's property. Never edit it. The registry is not
 copied into Dash. Unknown project targets are refused. Queue URLs come only from
 that registry. Missing/legacy/closed queue routing blocks canonical approval;
@@ -43,7 +43,7 @@ authorized human channel, not an `--actor=owner` CLI flag.
 ## Store and trust boundary
 
 Canonical data:
-`/mnt/zer0models/workspace/zer0/data/operations/upstream-gate/`.
+`$DASH_ZER0_ROOT/workspace/zer0/data/operations/upstream-gate/`.
 `outbox/<uuid>.json` materializes one action. `events.jsonl` is an append-only,
 fsynced journal of full snapshots and body-bound decision trails. Journal replay
 is authoritative after an interrupted snapshot rename. A cross-process directory

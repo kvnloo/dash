@@ -17,13 +17,13 @@ describe("#493 every chat is listed", () => {
 
   test("a Claude Code chat whose first record is larger than the head read is still listed", async () => {
     const home = mkdtempSync(join(tmpdir(), "dash-p1-"));
-    const dir = join(home, ".claude", "projects", "-Users-kvn-big");
+    const dir = join(home, ".claude", "projects", "-home-user-big");
     mkdirSync(dir, { recursive: true });
     const prompt = "Review the Dash bridge roster. " + "x".repeat(200 * 1024);
     writeFileSync(join(dir, "6016aa07-71e2-48bc-8aa4-9913c633f98b.jsonl"), [
       { type: "session-owner", sessionId: "6016aa07-71e2-48bc-8aa4-9913c633f98b" },
       { type: "queue-operation", operation: "enqueue", timestamp: "2026-11-20T07:36:06.852Z", sessionId: "6016aa07-71e2-48bc-8aa4-9913c633f98b", content: prompt },
-      { type: "user", cwd: "/Users/kvn/big", message: { role: "user", content: prompt } },
+      { type: "user", cwd: "/home/user/big", message: { role: "user", content: prompt } },
     ].map(row => JSON.stringify(row)).join("\n") + "\n");
     const rows = await listFinishedSessions({ fs: nodeFsPort(), homeDir: home, now: Date.now() });
     expect(rows.map(row => [row.kind, row.sessionId, row.name])).toEqual([
@@ -32,7 +32,7 @@ describe("#493 every chat is listed", () => {
   });
 });
 
-describe("#498 gateway follow-ups reach Hermes off groot", () => {
+describe("#498 gateway follow-ups reach Hermes off the Linux host", () => {
   const savedSource = process.env.DASH_HERMES_SOURCE;
   const savedHome = process.env.HOME;
   function withHome(fn: (home: string) => Promise<void>) {

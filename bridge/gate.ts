@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import "./src/local-env"; // machine-specific settings from the gitignored .env.local; must stay first
 import { projectFor } from "./src/gate/factory";
 import { isGateProposal } from "../shared/gate";
 import { GateStore } from "./src/gate/store";

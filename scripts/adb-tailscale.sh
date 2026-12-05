@@ -50,7 +50,7 @@ if [[ -n "$PORT" ]] && try_connect "$IP:$PORT"; then
   adb devices -l
   exit 0
 fi
-# mDNS lines look like: adb-<serial>-<id>  _adb-tls-connect._tcp  192.168.1.29:41267
+# mDNS lines look like: adb-<serial>-<id>  _adb-tls-connect._tcp  192.0.2.29:41267
 mdns="$(adb mdns services 2>/dev/null | awk '/_adb-tls-connect\._tcp/ {print $NF}' || true)"
 for target in $mdns; do
   # Tailscale and LAN addresses differ, so a discovered service counts only when it is the one phone present.
@@ -70,6 +70,6 @@ adb could not reach $IP.
       ADB_PORT=<the port shown under "IP address & Port"> $0 $PHONE
     (first time only: adb pair $IP:<pairing port> with the pairing code).
   - Fixed port instead: with USB attached run once \`adb tcpip 5555\`; then this script works over Tailscale.
-  - mDNS discovery needs the phone on this host's LAN and an adb build with mDNS (the MBP's Arch android-tools has none; the SDK adb on groot does).
+  - mDNS discovery needs the phone on this host's LAN and an adb build with mDNS (Arch's android-tools package has none; the Android SDK adb does).
 MSG
 exit 1

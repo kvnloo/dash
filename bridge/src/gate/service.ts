@@ -1,4 +1,5 @@
 import { FactoryGuard } from "./factory";
+import { ownerName } from "../local-config";
 import { hash } from "./store";
 import type { GateItem } from "../../../shared/gate";
 import type { GateClientMessage, GateServerMessage } from "../../../shared/protocol";
@@ -48,7 +49,7 @@ export class GateService {
             await guard.preflight(item);
           }
           for (const item of candidates) receipts[item.id] = await guard.record(item, {
-            approved_by: "Kevin Rajan via paired Dash", expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+            approved_by: `${ownerName()} via paired Dash`, expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
             body_sha256: hash(item.body), scope: `Only ${item.kind} on ${JSON.stringify(item.target)}; exact reviewed body; one execution; expires in 24 hours. Owner attests peer tone, smallest ask, self-service, local voice, scope and current feedback review.`,
           });
         }

@@ -329,7 +329,7 @@
    "stall_s": 181,
    "wall_s": 2798
   },
-  "Hermes \u00b7 fx on MBP": {
+  "Hermes \u00b7 fx on laptop": {
    "workers": 1,
    "running": 1,
    "errors": 3,
@@ -356,7 +356,7 @@
  },
  "running": [
   "Dash \u00b7 trace prototypes",
-  "Hermes \u00b7 fx on MBP",
+  "Hermes \u00b7 fx on laptop",
   "Research \u00b7 Archil study",
   "Hermes \u00b7 worker cleanup"
  ],

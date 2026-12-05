@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import "./src/local-env"; // machine-specific settings from the gitignored .env.local; must stay first
 // Owned production web preview. Never starts Metro or touches an existing bridge.
 import { resolve, sep } from "node:path";
 import { homedir } from "node:os";

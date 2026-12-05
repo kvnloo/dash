@@ -12,7 +12,7 @@ const root = resolve(__dirname, '../..');
 const BAKED = /\{"?sha"?:null,"?builtAtMs"?:null\}/g;
 
 function git(repo: string, ...args: string[]): string {
-  return execFileSync('git', ['-C', repo, '-c', 'user.name=army', '-c', 'user.email=army@example.invalid', ...args], { encoding: 'utf8' }).trim();
+  return execFileSync('git', ['-C', repo, '-c', 'user.name=army', '-c', 'user.email=army@example.com', ...args], { encoding: 'utf8' }).trim();
 }
 
 /** A promoted worktree: base commit, then the change under test. Returns the stamped build-info.json. */
