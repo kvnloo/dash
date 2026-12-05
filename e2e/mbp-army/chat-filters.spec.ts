@@ -231,7 +231,7 @@ test('Chats priority puts failed and interrupted turns ahead of running and newe
 test('Active sessions retain both host identities across every sort and remove an offline host without hiding saved history', async ({ page }, info) => {
   const peer = await createBridge(true, { rosterHost: 'mbp', finishedSessions: true });
   try {
-    const local = await createBridge(true, { rosterHost: 'groot', rosterPeer: peer, archiveClaude: true, finishedSessions: true });
+    const local = await createBridge(true, { rosterHost: 'hub', rosterPeer: peer, archiveClaude: true, finishedSessions: true });
     try {
       const runtime = join(local.dir, '.hermes', 'runtime');
       await mkdir(runtime, { recursive: true });
@@ -245,12 +245,12 @@ test('Active sessions retain both host identities across every sort and remove a
         const body: unknown = await response.json();
         return body;
       }).toEqual(expect.objectContaining({ hosts: expect.arrayContaining([
-        expect.objectContaining({ id: 'groot', agents: expect.arrayContaining([
+        expect.objectContaining({ id: 'hub', agents: expect.arrayContaining([
           expect.objectContaining({ kind: 'hermes', sessionId: 'army-fixture-session', status: 'available', openIn: 'TUI' }),
         ]) }),
       ]) }));
       await pair(page, local);
-      const localRow = page.getByTestId(/^chat-row-(live:omp:army-fixture-session|groot:omp:army-fixture-session)$/);
+      const localRow = page.getByTestId(/^chat-row-(live:omp:army-fixture-session|hub:omp:army-fixture-session)$/);
       const peerRow = page.getByTestId(/^chat-row-(live:)?mbp:omp:army-fixture-session$/);
       await expect(localRow).toHaveCount(1);
       await expect(peerRow).toHaveCount(1);
@@ -267,8 +267,8 @@ test('Active sessions retain both host identities across every sort and remove a
       }
       await page.screenshot({ path: info.outputPath('active-both-hosts.png') });
       const statusPath = join(local.dir, 'tailscale.json');
-      const node = (name: string, online: boolean) => ({ HostName: name, DNSName: `${name}.army.ts.net.`, Online: online, OS: 'linux', TailscaleIPs: ['127.0.0.1'] });
-      await writeFile(statusPath, JSON.stringify({ Self: node('groot', true), Peer: { mbp: node('mbp', false) } }));
+      const node = (name: string, online: boolean) => ({ HostName: name, DNSName: `${name}.example.ts.net.`, Online: online, OS: 'linux', TailscaleIPs: ['127.0.0.1'] });
+      await writeFile(statusPath, JSON.stringify({ Self: node('hub', true), Peer: { mbp: node('mbp', false) } }));
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.getByRole('tab', { name: 'Chats', exact: true }).click({ noWaitAfter: true });
       await selectFilter(page, 'activity', 'active');

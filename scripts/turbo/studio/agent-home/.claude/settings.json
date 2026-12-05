@@ -4,11 +4,11 @@
       "Read",
       "Grep",
       "Glob",
-      "Edit(//Users/kvn/dash-turbo/wt/**)",
-      "Write(//Users/kvn/dash-turbo/wt/**)",
-      "Bash(/Users/kvn/dash-turbo/bin/*)",
+      "Edit(/__HOME__/dash-turbo/wt/**)",
+      "Write(/__HOME__/dash-turbo/wt/**)",
+      "Bash(__HOME__/dash-turbo/bin/*)",
       "Bash(~/dash-turbo/bin/*)",
-      "Bash(git -C /Users/kvn/dash-turbo/wt/*)",
+      "Bash(git -C __HOME__/dash-turbo/wt/*)",
       "Bash(git -C ~/dash-turbo/wt/*)",
       "Bash(git status*)",
       "Bash(git diff*)",
@@ -24,14 +24,14 @@
       "Bash(cd *)"
     ],
     "deny": [
-      "Edit(//Users/kvn/dash-studio/**)",
-      "Write(//Users/kvn/dash-studio/**)",
-      "Edit(//Users/kvn/dash-studio-preview/**)",
-      "Write(//Users/kvn/dash-studio-preview/**)",
+      "Edit(/__HOME__/dash-studio/**)",
+      "Write(/__HOME__/dash-studio/**)",
+      "Edit(/__HOME__/dash-studio-preview/**)",
+      "Write(/__HOME__/dash-studio-preview/**)",
       "Bash(git push*)",
       "Bash(git -C * push*)",
       "Bash(launchctl*)",
-      "Bash(/Users/kvn/dash-turbo/bin/turbo-off*)",
+      "Bash(__HOME__/dash-turbo/bin/turbo-off*)",
       "Bash(~/dash-turbo/bin/turbo-off*)"
     ]
   }

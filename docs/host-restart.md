@@ -8,9 +8,9 @@ and a new computer shows up in Dash without a second pairing code.
 | Host | Supervisor | What brings the bridge back |
 |---|---|---|
 | Studio (macOS) | launchd `dev.kvnloo.dash-bridge`, `dev.kvnloo.dash-metro` | `KeepAlive`, `RunAtLoad` (already live) |
-| groot (Linux) | systemd `--user` `dash-bridge.service` | `Restart=always`, `WantedBy=default.target`, lingering |
+| Linux host | systemd `--user` `dash-bridge.service` | `Restart=always`, `WantedBy=default.target`, lingering |
 
-On groot, from a checkout of this repository:
+On the Linux host, from a checkout of this repository:
 
 ```sh
 scripts/restart/install-groot.sh            # install the unit, enable lingering, enable + start
@@ -32,7 +32,7 @@ scripts/restart/install-groot.sh --uninstall  # put back the previous unit, if t
 
 ## One pairing for every host (z0bridge)
 
-Before this change, groot reached another computer's bridge only with that computer's own
+Before this change, the Linux host reached another computer's bridge only with that computer's own
 token, copied by hand into `~/.dash/peer-roster-tokens.json`. That token was the second pairing.
 
 Now each bridge is enrolled once with z0bridge (the owner runs these on each host; they change

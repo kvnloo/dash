@@ -65,7 +65,7 @@ export async function createBridge(persistSession=true, options: BridgeOptions =
   await writeFile(join(claude,'army-finished-claude.jsonl'),JSON.stringify({type:'user',cwd:join(dir,'finished-claude'),message:{role:'user',content:'ARMY finished Claude native chat'}})+'\n');
  }
  if (options.rosterHost) {
-  const node = (name:string) => ({HostName:name,DNSName:name+'.army.ts.net.',Online:true,OS:'linux',TailscaleIPs:['127.0.0.1']});
+  const node = (name:string) => ({HostName:name,DNSName:name+'.example.ts.net.',Online:true,OS:'linux',TailscaleIPs:['127.0.0.1']});
   await writeFile(join(dir,'tailscale.json'),JSON.stringify({Self:node(options.rosterHost),Peer:options.rosterPeer?{mbp:node('mbp')}: {}}));
   await writeFile(join(bin,'tailscale'),'#!/bin/sh\ncat '+quote(join(dir,'tailscale.json'))+'\n',{mode:0o700});
   if (options.rosterPeer) {
@@ -79,10 +79,10 @@ export async function createBridge(persistSession=true, options: BridgeOptions =
   const stale = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
   const phone = (HostName: string, DNSName: string, Online: boolean, LastSeen: string) => ({HostName, DNSName, Online, LastSeen, OS:'android', TailscaleIPs:['100.64.0.25']});
   await writeFile(join(dir,'tailscale.json'), JSON.stringify({Peer:{
-   s25:phone("Kevin's S25 Ultra",'kevins-s25-ultra.army.ts.net.',true,stale),
-   s22:phone('Galaxy S22+','galaxy-s22.army.ts.net.',false,recent),
-   ghost:phone('Retired phone','retired-phone.army.ts.net.',false,stale),
-   retained:phone('Fleet phone','fleet-phone.army.ts.net.',false,stale),
+   s25:phone("Kevin's S25 Ultra",'kevins-s25-ultra.example.ts.net.',true,stale),
+   s22:phone('Galaxy S22+','galaxy-s22.example.ts.net.',false,recent),
+   ghost:phone('Retired phone','retired-phone.example.ts.net.',false,stale),
+   retained:phone('Fleet phone','fleet-phone.example.ts.net.',false,stale),
   }}));
   await writeFile(join(dir,'fleet.yaml'),'nodes:\n  fleet-phone: {}\n');
   await writeFile(join(bin,'tailscale'),'#!/bin/sh\ncat '+quote(join(dir,'tailscale.json'))+'\n',{mode:0o700});

@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import "./src/local-env"; // machine-specific settings from the gitignored .env.local; must stay first
 // Import a reviewed, cached evidence snapshot. No GitHub writes or fresh searches.
 import { GateStore } from "./src/gate/store";
 import { object } from "./src/gate/github";

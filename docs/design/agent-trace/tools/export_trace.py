@@ -65,7 +65,7 @@ LABEL_RULES = [
     (r"\bnoop\b|\bhrv\b|breath phase", "NOOP", "meditation"),
     (r"harness speed", "Research", "harness A/B"),
     (r"libfx \+ fx0 to dash", "Dash", "fx surface"),
-    (r"\bfx\b.*\bmbp\b", "Hermes", "fx on MBP"),
+    (r"\bfx\b.*\bmbp\b", "Hermes", "fx on laptop"),
     (r"garden os|garden_room", "Garden", "AR placement"),
     (r"\bace\b|badminton|pickleball|physics", "Sim", "ACE"),
     (r"artifact.stage", "Dash", "artifact stage"),

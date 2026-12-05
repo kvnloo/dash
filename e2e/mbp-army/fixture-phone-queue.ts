@@ -12,7 +12,7 @@ export async function startFixturePhoneQueue(): Promise<FixturePhoneQueue> {
   const devices = { devices: [
     { id: 's22', name: 'Galaxy S22+', serial: 'ARMYS22', status: 'busy', owner_active: false, battery: 81, foreground_app: 'com.openai.chatgpt', queue_depth: 2 },
     { id: 's25', name: 'S25 Ultra', serial: 'ARMYS25', status: 'held', owner_active: true, battery: { percent: 0.47 }, reason: 'owner using phone' },
-    // The live groot phone-queue shape (2026-10-29): no state word, a gate and owner idle seconds.
+    // The live phone-queue service shape (2026-10-29): no state word, a gate and owner idle seconds.
     { id: 's25b', hardware: 'ARMYS25B', serial: '100.64.0.9:38319', online: true, foreground: 'com.sec.android.app.clockpackage', in_call: false,
       owner_idle_s: 45869, battery: 62, gate: { allowed: false, reason: 's25 worker mode is off' }, lock_holder: null, queue_depth: 0, queue_depth_any: 0 },
   ] };

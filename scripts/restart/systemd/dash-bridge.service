@@ -1,4 +1,4 @@
-# Dash bridge on a Linux host (groot): the systemd --user counterpart of the Studio's
+# Dash bridge on a Linux host: the systemd --user counterpart of the macOS
 # launchd dev.kvnloo.dash-bridge (KeepAlive). Installed by scripts/restart/install-groot.sh.
 # managed-by: dash scripts/restart
 [Unit]

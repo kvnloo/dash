@@ -2,8 +2,10 @@ import { stripMentions, toneFailure } from "./factory";
 import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { zer0DataDir } from "../local-config";
 import { isGateItem, isGateProposal, parseGateDecision, type GateItem, type GatePolicy, type GateProposal, type GateDecision } from "../../../shared/gate";
-export const CANONICAL_GATE = "/mnt/zer0models/workspace/zer0/data/operations/upstream-gate";
+/** The shared gate store: $DASH_ZER0_DATA/operations/upstream-gate (see .env.example). */
+export const CANONICAL_GATE = join(zer0DataDir(), "operations", "upstream-gate");
 export interface Rule { path: string; text: string }
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function derivePolicy(rules: Rule[]): GatePolicy {

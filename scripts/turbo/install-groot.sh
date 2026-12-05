@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install (or remove) the live-follow turbo Metro on the Dash host (groot). Reversible.
+# Install (or remove) the live-follow turbo Metro on the Linux Dash host. Reversible.
 #
 #   scripts/turbo/install-groot.sh                 install + first switch + start the 30 s timer
 #   TURBO_FOLLOW_REF=some/branch scripts/turbo/install-groot.sh   follow another branch
@@ -15,6 +15,12 @@
 # The relay (8213), env file and the old worktree are untouched.
 set -Eeuo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Machine-specific paths come from the repo's gitignored .env.local (keys: .env.example).
+root="$(cd "$here/../.." && pwd)"
+if [[ -f "$root/.env.local" ]]; then set -a; . "$root/.env.local"; set +a; fi
+ZER0_DATA="${DASH_ZER0_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/zer0}"
+RELEASES="${DASH_RELEASES_DIR:-$HOME/.local/lib/dash/turbo-live/releases}"
+TURBO_WORKTREE="${DASH_TURBO_WORKTREE:-the dash-turbo worktree}"
 REF="${TURBO_FOLLOW_REF:-integ/rc3-roadmap-resume-20261027}"
 BIN="$HOME/.local/lib/dash/channels/bin/dash-channel"
 H="$HOME/.local/lib/dash/turbo-live"
@@ -28,7 +34,7 @@ if [[ "${1:-}" == "--uninstall" ]]; then
   rm -f "$DROPIN" "$UNITS/dash-turbo-follow.service" "$UNITS/dash-turbo-follow.timer"
   sc daemon-reload
   sc restart dash-metro-turbo.service
-  echo "uninstalled: dash-metro-turbo.service serves /mnt/zer0models/z0-wt/dash-turbo again."
+  echo "uninstalled: dash-metro-turbo.service serves $TURBO_WORKTREE again."
   echo "kept: $H $CONF (delete by hand). The patched dash-channel stays; original: $BIN.orig-20261028"
   exit 0
 fi
@@ -49,9 +55,9 @@ DASH_CHANNELS_HOME=$H
 DASH_CHANNEL_METRO_UNIT=dash-metro-turbo.service
 DASH_CHANNEL_METRO_PORT=18213
 DASH_CHANNEL_PUBLIC_URL=$DASH_CHANNEL_PUBLIC_URL
-DASH_RELEASES_DIR=/mnt/zer0models/releases/dash
+DASH_RELEASES_DIR=$RELEASES
 DASH_CHANNEL_HEALTH_TIMEOUT=420
-DASH_CHANNEL_POST_SWITCH='printf "{\\"at\\":\\"%s\\",\\"sha\\":\\"%s\\",\\"prev\\":\\"%s\\",\\"kind\\":\\"follow\\"}\\n" "\$(date -Is)" "\$DASH_SWITCH_SHA" "\$DASH_SWITCH_PREVIOUS" >> /mnt/zer0models/workspace/zer0/data/operations/dash-turbo/turbo-live-served.jsonl'
+DASH_CHANNEL_POST_SWITCH='printf "{\\"at\\":\\"%s\\",\\"sha\\":\\"%s\\",\\"prev\\":\\"%s\\",\\"kind\\":\\"follow\\"}\\n" "\$(date -Is)" "\$DASH_SWITCH_SHA" "\$DASH_SWITCH_PREVIOUS" >> $ZER0_DATA/operations/dash-turbo/turbo-live-served.jsonl'
 ENV
 fi
 export DASH_CHANNEL_CONF_DIR="$CONF"
