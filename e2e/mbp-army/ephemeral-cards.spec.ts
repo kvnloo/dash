@@ -41,6 +41,31 @@ test('ephemeral-ui inbox card renders, its control answers in place, and Send to
  await expect.poll(async () => readFile(join(bridge.dir, 'army-acp-turns.jsonl'), 'utf8')).toContain('eui.inbox.open');
 });
 
+test('ephemeral-ui card collapses into the composer dock, reopens and unpins without sending', async ({ page, bridge }, info) => {
+ await openChat(page, bridge);
+ await chooseHarness(page, 'Hermes');
+ await send(page, 'ARMY_EPHEMERAL_INBOX');
+ const inbox = card(page, 'gmail', 'inbox');
+ await expect(inbox.locator('.eu-card[data-kind="inbox"]')).toBeVisible();
+ await page.getByRole('button', { name: 'Pin gmail inbox to input bar' }).click({ timeout: 7000 });
+ const chip = page.getByRole('button', { name: 'Pinned gmail inbox' });
+ await expect(chip).toBeVisible();
+ await expect(chip).toHaveAttribute('aria-expanded', 'false');
+ await expect(page.locator('iframe[title="gmail inbox card"]')).toHaveCount(0);
+ await page.screenshot({ path: info.outputPath('pinned-collapsed.png') });
+ await chip.click();
+ await expect(chip).toHaveAttribute('aria-expanded', 'true');
+ await expect(inbox.locator('.eu-card[data-kind="inbox"]')).toBeVisible();
+ await page.screenshot({ path: info.outputPath('pinned-expanded.png') });
+ await chip.click();
+ await expect(page.locator('iframe[title="gmail inbox card"]')).toHaveCount(0);
+ await page.getByRole('button', { name: 'Unpin gmail inbox' }).click();
+ await expect(chip).toHaveCount(0);
+ await expect(inbox.locator('.eu-card[data-kind="inbox"]')).toBeVisible();
+ const turns = await readFile(join(bridge.dir, 'army-acp-turns.jsonl'), 'utf8');
+ expect(turns.trim().split('\n').filter(line => JSON.parse(line).event === 'start')).toHaveLength(1);
+});
+
 test('ephemeral-ui card with an app that does not list the kind is rejected without source', async ({ page, bridge }) => {
  await openChat(page, bridge);
  await send(page, 'ARMY_EPHEMERAL_INVALID');
