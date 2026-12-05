@@ -4,6 +4,7 @@ import { colors, glass, radius, space, type } from "../../theme";
 import type { LiveIntent } from "../../../../shared/live";
 import { TranscriptEphemeralCard } from "./EphemeralPins";
 import { RippleRoadmap } from "./RippleRoadmap";
+import { RippleAodlTopology } from "./RippleAodlTopology";
 import { layoutModel } from "./openui-native-model";
 import type { OpenUINode, OpenUILayoutRow } from "./openui-native-model";
 
@@ -103,6 +104,8 @@ function NativeRow({ row, childrenByParent, onIntent, cardScope }: { row: OpenUI
         : <Text accessibilityRole="alert" selectable style={styles.body}>Unsupported roadmap</Text>;
     case "EphemeralCard":
       return <TranscriptEphemeralCard id={cardScope && `${cardScope}/${row.key}`} kind={row.kind} app={row.app} onIntent={onIntent} />;
+    case "AodlTopology":
+      return <View style={styles.card}><RippleAodlTopology /></View>;
   }
 }
 

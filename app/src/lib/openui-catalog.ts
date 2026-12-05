@@ -59,6 +59,12 @@ const Roadmap = defineComponent({
   description: "Approved local snapshot handle only.",
   component: null,
 });
+const AodlTopology = defineComponent({
+  name: "AodlTopology",
+  props: z.object({ handle: z.literal("memory-swarm-v3") }),
+  description: "Read-only Memory swarm v3 orchestration contract. Use handle memory-swarm-v3.",
+  component: null,
+});
 const EphemeralCard = defineComponent({
   name: "EphemeralCard",
   props: z.object({ kind: z.enum(EPHEMERAL_KINDS), app: z.string().max(64).optional() }),
@@ -67,7 +73,7 @@ const EphemeralCard = defineComponent({
 });
 const schema = createLibrary({
   root: "Stack",
-  components: [Stack, Card, Text, Stat, Progress, List, Table, Callout, Roadmap, EphemeralCard],
+  components: [Stack, Card, Text, Stat, Progress, List, Table, Callout, Roadmap, AodlTopology, EphemeralCard],
 }).toJSONSchema();
 
 export type OpenUINode =
@@ -80,6 +86,7 @@ export type OpenUINode =
   | { type: "Table"; columns: string[]; rows: string[][] }
   | { type: "Callout"; tone: string; text: string }
   | { type: "Roadmap"; handle: "dash-roadmap" }
+  | { type: "AodlTopology" }
   | { type: "EphemeralCard"; kind: EphemeralKind; app: string };
 
 export type OpenUIParseResult =
@@ -92,7 +99,7 @@ const MAX_NODES = 200;
 const MAX_DEPTH = 8;
 const MAX_STRING = 2000;
 const MAX_TABLE_ROWS = 50;
-const COMPONENTS = new Set(["Stack", "Card", "Text", "Stat", "Progress", "List", "Table", "Callout", "Roadmap", "EphemeralCard"]);
+const COMPONENTS = new Set(["Stack", "Card", "Text", "Stat", "Progress", "List", "Table", "Callout", "Roadmap", "AodlTopology", "EphemeralCard"]);
 const ROADMAP_SOURCE = /^\s*root\s*=\s*Roadmap\(\s*"dash-roadmap"\s*\)\s*;?\s*$/;
 
 function invalid(reason: string): OpenUIParseResult {
@@ -321,6 +328,9 @@ function decode(value: unknown, depth: number, budget: DecodeBudget, source: str
       if (!propsOf(value, ["handle"]) || p.handle !== "dash-roadmap"
         || depth !== 1 || !ROADMAP_SOURCE.test(source)) return fail("Unapproved Roadmap handle or source");
       return { type: "Roadmap", handle: "dash-roadmap" };
+    case "AodlTopology":
+      if (!propsOf(value, ["handle"]) || p.handle !== "memory-swarm-v3") return fail("Unapproved topology handle");
+      return { type: "AodlTopology" };
     case "EphemeralCard": {
       // Ten cards per reply at most: each is a sandboxed page.
       const spec = propsOf(value, ["kind"], ["app"]) ? ephemeralCardSpec(p.kind, p.app ?? undefined) : null;
