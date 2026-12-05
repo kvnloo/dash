@@ -40,6 +40,7 @@
     {"id": "composer-model-harness-rate", "title": "Composer controls edit harness/model and show honest streaming token speed through the real authenticated bridge",
      "tests": ["composer harness chooser is attached to the input and never sends a turn",
                "composer model edit applies ACP set_model before prompting and rejects unsupported models",
+               "composer model edit on OMP applies the model config option before prompting and the turn runs on it",
                "composer shows only estimated live token speed and expires after the turn"]},
     {"id": "chat-badge-routes", "title": "The chat badge traces host > harness > profile > session > model, picks the next turn's model (applied by the host before the prompt) and warps the window to another session or host (DA-062)",
      "tests": ["chat badge traces host harness profile session model, switches the next turn model and warps to another session"]},
