@@ -276,7 +276,7 @@ test('Active sessions retain both host identities across every sort and remove a
       await expect(peerRow).toHaveCount(0);
       await expect(chatRows(page)).toHaveCount(2);
       await selectFilter(page, 'activity', 'all');
-      await expect(page.getByTestId('chat-row-groot:claude:army-finished-claude')).toBeVisible();
+      await expect(page.getByTestId('chat-row-hub:claude:army-finished-claude')).toBeVisible();
       await page.screenshot({ path: info.outputPath('active-offline-host.png') });
     } finally {
       await local.dispose();
