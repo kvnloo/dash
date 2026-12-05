@@ -2,7 +2,7 @@
 
 Sources: 8 posts by @flohoeller, Oct 12–21 2026. For each post I read the text and pulled 12 evenly spaced frames from the video into a contact sheet.
 
-- Media is outside git, in `/mnt/zer0models/project-artifacts/dash/trace-native-20261021/posts/` (`<id>.mp4`, `<id>-sheet.jpg`, `posts.json`).
+- Media is outside git, in `$DASH_ZER0_ROOT/project-artifacts/dash/trace-native-20261021/posts/` (`<id>.mp4`, `<id>-sheet.jpg`, `posts.json`).
 - I did not read the replies. They need a logged-in X session and none was used. The reply counts are 1 to 117.
 - Every demo is a desktop mouse UI. Hover has no direct phone equivalent, so the "Dash mapping" column turns each hover into a touch gesture.
 

@@ -37,7 +37,7 @@ test('live search restores the paired OMP owner after local deletion without ope
  const peer = await createBridge(false, { rosterHost: 'mbp', env: { ARMY_PERSIST_SESSION: '1', ARMY_SESSION_HOLDER_WAIT: peerSignal } });
  let bridge: Bridge | undefined;
  try {
-  bridge = await createBridge(false, { rosterHost: 'groot', rosterPeer: peer, env: { ARMY_PERSIST_SESSION: '1', ARMY_SESSION_HOLDER_WAIT: selfSignal } });
+  bridge = await createBridge(false, { rosterHost: 'hub', rosterPeer: peer, env: { ARMY_PERSIST_SESSION: '1', ARMY_SESSION_HOLDER_WAIT: selfSignal } });
   const paired = bridge;
   await openChat(page, paired);
   await expect(page.getByTestId('chat-window-badge')).toContainText('OMP');
@@ -55,7 +55,7 @@ test('live search restores the paired OMP owner after local deletion without ope
    const raw = localStorage.getItem(`dash.durable.files.v2/${encodeURIComponent(id)}.json`);
    if (!raw) return false;
    const chat = JSON.parse(raw);
-   return chat.sessionId === 'army-fixture-session' && chat.targetHostId === 'groot' &&
+   return chat.sessionId === 'army-fixture-session' && chat.targetHostId === 'hub' &&
     chat.messages.some((message: { role: string; state?: string }) => message.role === 'assistant' && message.state === 'done');
   }, savedId)).toBe(true);
   // The old saved input must precede hydration. A live store can overwrite it,
@@ -94,7 +94,7 @@ test('live search restores the paired OMP owner after local deletion without ope
   ]);
   await writeFile(selfSignal, 'release\n');
   await paired.start();
-  await expect.poll(async () => (await runningOwners(paired)).map(owner => owner.host).sort(), { timeout: 25000 }).toEqual(['groot', 'mbp']);
+  await expect.poll(async () => (await runningOwners(paired)).map(owner => owner.host).sort(), { timeout: 25000 }).toEqual(['hub', 'mbp']);
   await writeFile(info.outputPath('owners.json'), JSON.stringify(await runningOwners(paired), null, 2));
   await page.context().setOffline(false);
 
@@ -122,7 +122,7 @@ test('live search restores the paired OMP owner after local deletion without ope
   await expect(page.getByRole('button').filter({ hasText: savedPrompt })).toHaveCount(0);
   await result.click();
   await expect(composer(page)).toBeVisible();
-  await expect(page.getByText('on groot', { exact: true })).toBeVisible();
+  await expect(page.getByText('on hub', { exact: true })).toBeVisible();
   await expect(page.getByTestId('transcript-viewport')).not.toContainText(savedPrompt);
   await send(page, livePrompt);
   await expect(page.getByTestId('transcript-viewport').getByText('ARMY_STREAM_BEGIN ARMY_REPLY: ' + livePrompt, { exact: true })).toBeVisible();

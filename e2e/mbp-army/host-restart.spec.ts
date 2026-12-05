@@ -27,7 +27,7 @@ function unit(text: string): Map<string, Map<string, string[]>> {
   return out;
 }
 
-test('groot systemd user unit restarts the bridge always and starts at boot without a login', async ({}, info) => {
+test('hub systemd user unit restarts the bridge always and starts at boot without a login', async ({}, info) => {
   const dir = await mkdtemp(join(process.env.ARMY_TMP || tmpdir(), 'dash-restart-'));
   const rendered = execFileSync('bash', [installer, '--render', join(dir, 'render')], { encoding: 'utf8' }).trim();
   const text = await readFile(rendered, 'utf8');
@@ -100,7 +100,7 @@ test('bridge killed with SIGKILL and restarted by its supervisor reconnects the 
 });
 
 type Node = { HostName: string; DNSName: string; Online: boolean; OS: string; TailscaleIPs: string[] };
-const node = (name: string): Node => ({ HostName: name, DNSName: `${name}.army.ts.net.`, Online: true, OS: 'linux', TailscaleIPs: ['127.0.0.1'] });
+const node = (name: string): Node => ({ HostName: name, DNSName: `${name}.example.ts.net.`, Online: true, OS: 'linux', TailscaleIPs: ['127.0.0.1'] });
 const hostAgents = (body: unknown, id: string): unknown[] | undefined => {
   if (typeof body !== 'object' || body === null || !('hosts' in body) || !Array.isArray(body.hosts)) throw Error('Missing roster hosts');
   const host: unknown = body.hosts.find((h: unknown) => typeof h === 'object' && h !== null && 'id' in h && h.id === id);
@@ -115,29 +115,29 @@ test('a new host enrolled with the same z0bridge appears in Chats and Hosts with
     // First the new computer still trusts a different z0bridge (its own authority).
     const stranger = await createBridge(true, { finishedSessions: true, identity: true }); bridges.push(stranger);
     const port = stranger.port;
-    // groot: the one bridge the phone pairs with. Its z0bridge enrollment (dash:chat) is all it
+    // hub: the one bridge the phone pairs with. Its z0bridge enrollment (dash:chat) is all it
     // needs to reach other hosts; there is no peer-roster-tokens.json.
-    const groot = await createBridge(true, { rosterHost: 'groot', finishedSessions: true, identity: z0, peerIdentity: z0, peerPort: port }); bridges.push(groot);
-    expect(existsSync(join(groot.dir, '.dash', 'peer-roster-tokens.json'))).toBe(false);
-    await pair(page, groot);
+    const hub = await createBridge(true, { rosterHost: 'hub', finishedSessions: true, identity: z0, peerIdentity: z0, peerPort: port }); bridges.push(hub);
+    expect(existsSync(join(hub.dir, '.dash', 'peer-roster-tokens.json'))).toBe(false);
+    await pair(page, hub);
     const pairClaims = (b: Bridge) => b.logs().split('pair.claim').length - 1;
-    expect(pairClaims(groot)).toBe(1);
+    expect(pairClaims(hub)).toBe(1);
     await page.getByRole('tab', { name: 'Hosts', exact: true }).click({ noWaitAfter: true });
     await expect(page.getByTestId('tree-row-host:mbp')).toHaveCount(0);
 
-    const token = (await readFile(join(groot.dir, '.dash', 'token'), 'utf8')).trim();
-    const roster = async () => (await page.request.get(`http://127.0.0.1:${groot.port}/roster`, { headers: { Authorization: `Bearer ${token}` } })).json();
-    // mbp joins the tailnet. Nothing is typed on the phone and nothing is copied to groot.
-    await writeFile(join(groot.dir, 'tailscale.json'), JSON.stringify({ Self: node('groot'), Peer: { mbp: node('mbp') } }));
-    // groot presents a minted token, and a bridge on another z0bridge refuses it: no chats leak in.
-    await expect.poll(() => z0.mintedBy(groot.peerCredentialId ?? ''), { timeout: 20000 }).toBeGreaterThan(0);
+    const token = (await readFile(join(hub.dir, '.dash', 'token'), 'utf8')).trim();
+    const roster = async () => (await page.request.get(`http://127.0.0.1:${hub.port}/roster`, { headers: { Authorization: `Bearer ${token}` } })).json();
+    // mbp joins the tailnet. Nothing is typed on the phone and nothing is copied to hub.
+    await writeFile(join(hub.dir, 'tailscale.json'), JSON.stringify({ Self: node('hub'), Peer: { mbp: node('mbp') } }));
+    // hub presents a minted token, and a bridge on another z0bridge refuses it: no chats leak in.
+    await expect.poll(() => z0.mintedBy(hub.peerCredentialId ?? ''), { timeout: 20000 }).toBeGreaterThan(0);
     expect((await fetch(`http://127.0.0.1:${port}/roster?local=1`, { headers: { Authorization: `Bearer ${z0.identityToken()}` } })).status).toBe(401);
     expect(hostAgents(await roster(), 'mbp') ?? []).toEqual([]);
 
-    // The owner enrolls mbp's bridge with the same z0bridge (same machine, same port). Still no pairing.
+    // The owner enrolls the laptop's bridge with the same z0bridge (same machine, same port). Still no pairing.
     await stranger.dispose(); bridges.splice(bridges.indexOf(stranger), 1);
-    const mbp = await createBridge(true, { finishedSessions: true, identity: z0, env: { DASH_PORT: String(port) } }); bridges.push(mbp);
-    expect(mbp.port).toBe(port);
+    const laptop = await createBridge(true, { finishedSessions: true, identity: z0, env: { DASH_PORT: String(port) } }); bridges.push(laptop);
+    expect(laptop.port).toBe(port);
     // Count-free on purpose: the exact count depends on which fixture OMP holders a bridge can see.
     await expect(page.getByTestId('tree-row-host:mbp')).toContainText(/\b[1-9]\d* chats\b/, { timeout: 30000 });
     await page.screenshot({ path: info.outputPath('z0bridge-new-host.png') });
@@ -152,9 +152,9 @@ test('a new host enrolled with the same z0bridge appears in Chats and Hosts with
       expect.objectContaining({ kind: 'claude', sessionId: 'army-finished-claude', hostId: 'mbp' }),
       expect.objectContaining({ kind: 'hermes', sessionId: 'army-fixture-session', hostId: 'mbp' }),
     ]));
-    // One pairing in total, on groot; mbp never ran one.
-    expect(pairClaims(groot)).toBe(1);
-    expect(pairClaims(mbp)).toBe(0);
+    // One pairing in total, on hub; mbp never ran one.
+    expect(pairClaims(hub)).toBe(1);
+    expect(pairClaims(laptop)).toBe(0);
 
     await writeFile(info.outputPath('z0bridge-mesh-roster.json'), JSON.stringify(await roster(), null, 2));
   } finally {

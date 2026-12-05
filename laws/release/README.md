@@ -28,7 +28,7 @@ test_check.py  parity with the Bend book + evidence rules
 ## The receipt
 
 The army runners (`scripts/army.sh` headless on any host or CI;
-`e2e/mbp-army/run.py` headed on the MBP private display) call
+`e2e/mbp-army/run.py` headed on the laptop private display) call
 `e2e/mbp-army/receipt.py` after Playwright exits. It writes
 `<store>/<sha>/receipt.json` plus the run's Playwright report
 `results.json`:

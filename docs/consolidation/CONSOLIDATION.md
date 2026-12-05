@@ -44,7 +44,7 @@ Choice made here: GitHub's draft flag alone is not read as Kevin's "do not merge
 
 ## PR close list
 
-- #659 fix(bridge): list every chat and deliver every follow-up off groot (#493, #498): MERGED-EQUIVALENT. tip is an ancestor of staging. Head `fix/p1-493-missing-chats` b0ca65e3320c.
+- #659 fix(bridge): list every chat and deliver every follow-up off the Linux host (#493, #498): MERGED-EQUIVALENT. tip is an ancestor of staging. Head `fix/p1-493-missing-chats` b0ca65e3320c.
 - #356 integ: travel RC + turbo voice (#353/#350/#324 + #318/#325/#343) for NousCon: MERGED-EQUIVALENT. tip is an ancestor of staging (GitHub draft flag set). Head `integ/travel-turbo-20261027` 46cd5986c80c.
 - #210 [chatgpt:dash-120] Row-specific long-press action submenus: SUPERSEDED-BY 612582ac+d44713f8+a1c7db93. #120 submenu feature is in staging (612582ac has the same subject as 2c35b61c; d44713f8, a1c7db93 wire it); only 3 Jest-mock test commits remain, and AGENTS.md no longer counts unit tests as the suite. Head `chatgpt/dash-120` 389b2bea5e53.
 - #108 Voice: live conversation mode with the hero AgentOrb (z0live state): MERGED-EQUIVALENT. tip is an ancestor of staging (GitHub draft flag set). Head `feat/voice-orb-live` 86b74d2d6ad6.

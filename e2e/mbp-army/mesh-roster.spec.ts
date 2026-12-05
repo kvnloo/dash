@@ -2,10 +2,10 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test, expect, pair, createBridge } from './fixtures';
 
-test('Chats paired with groot lists mbp live and native finished chats and retains the last good peer roster', async ({page}, info) => {
+test('Chats paired with hub lists mbp live and native finished chats and retains the last good peer roster', async ({page}, info) => {
  const peer = await createBridge(true,{rosterHost:'mbp',finishedSessions:true});
  try {
-  const local = await createBridge(true,{rosterHost:'groot',rosterPeer:peer,finishedSessions:true});
+  const local = await createBridge(true,{rosterHost:'hub',rosterPeer:peer,finishedSessions:true});
   try {
    await pair(page,local);
    // Both computers deliberately use identical session IDs: neither row may overwrite the other.
@@ -16,7 +16,7 @@ test('Chats paired with groot lists mbp live and native finished chats and retai
    const peerRow=page.getByTestId(/^chat-row-(live:)?mbp:omp:army-fixture-session$/);
    await peerRow.scrollIntoViewIfNeeded({timeout:20000});
    await expect(peerRow).toBeVisible();
-   for (const host of ['groot','mbp']) for (const kind of ['codex','claude']) {
+   for (const host of ['hub','mbp']) for (const kind of ['codex','claude']) {
     const row=page.getByTestId(`chat-row-${host}:${kind}:army-finished-${kind}`);
     await row.scrollIntoViewIfNeeded({timeout:20000});
     await expect(row).toBeVisible();

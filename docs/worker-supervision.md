@@ -8,7 +8,7 @@ return 503, never an invented empty queue. This handler only reads two fixed
 files and cannot record decisions or execute workers.
 
 Default source:
-/mnt/zer0models/workspace/zer0/data/operations/fsm/live/{state,needs-kevin}.json
+$DASH_ZER0_ROOT/workspace/zer0/data/operations/fsm/live/{state,needs-kevin}.json
 
 Override with DASH_SUPERVISION_DIR on the supervision host if needed. The files
 come from the z0intelligence supervision timer, not the Dash approval outbox.
@@ -31,7 +31,7 @@ Verification from this change:
   229 pass, 1 fail, 2 errors, same Cannot call describe() after the test run has
   completed in hermes-stream.test.ts. No unrelated test-runner fix included.
 - Run each bridge/src/*.test.ts and bridge/src/*/*.test.ts in a fresh Bun
-  process: all 31 files, 252 tests passed on MBP. This avoids the existing
+  process: all 31 files, 252 tests passed on the laptop. This avoids the existing
   cross-file runner contamination; it does not erase the combined-suite failure.
 - The MBP cannot authenticate its private aodl-views git dependency. App checking
   used an isolated staging copy with that package's exact pinned revision
@@ -39,6 +39,6 @@ Verification from this change:
   integration and installed as a local package. No credentials were copied.
   No repository manifest or lockfile changed. Other semver dependencies in that
   staging install were re-resolved; a fully frozen app install remains blocked
-  on the MBP's git auth. No phone or active Dash service was touched.
+  on the laptop's git auth. No phone or active Dash service was touched.
 - No device/pixel verification is claimed. Owner integration/restart remains
   deliberately deferred.

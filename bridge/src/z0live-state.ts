@@ -1,9 +1,10 @@
 import { closeSync, fstatSync, openSync, readdirSync, readSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { zer0DataDir } from "./local-config";
 import { parseZ0LiveLanes, type Z0LiveLanes } from "../../shared/z0live-lanes";
 import { parseZ0LiveSession, Z0LIVE_OFF, type Z0LiveState } from "../../shared/z0live-state";
 
-export const Z0LIVE_SESSIONS_DIR = process.env.DASH_Z0LIVE_SESSIONS ?? "/mnt/zer0models/workspace/zer0/data/z0live/sessions";
+export const Z0LIVE_SESSIONS_DIR = process.env.DASH_Z0LIVE_SESSIONS || join(zer0DataDir(), "z0live", "sessions");
 const TAIL_BYTES = 64 * 1024;
 
 function tail(path: string): string {

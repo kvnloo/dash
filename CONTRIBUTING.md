@@ -40,7 +40,7 @@ Agent emission is opt-in, not globally enabled by this PR:
 
 - Hermes: copy `.cursor/skills/dash-genui/` into the chosen profile's
   `$HERMES_HOME/skills/dash-genui/` (for Kevin's clean profile, explicitly
-  `/home/kvn/.hermes/profiles/clean/skills/dash-genui/`). Start a new session and
+  `~/.hermes/profiles/clean/skills/dash-genui/`). Start a new session and
   ask “Load dash-genui and use inline UI when useful for this conversation.”
   Do not copy into other profiles or edit AGENTS.md. A discovered skill is not a
   promise it has been loaded; explicitly loading it opts in for the conversation.

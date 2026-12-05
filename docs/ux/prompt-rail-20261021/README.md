@@ -41,6 +41,6 @@ All three PNGs were opened and inspected directly. The final error preview prior
 - Scoped rail mutation: 100%, 12 killed / 0 survived / 0 timeout.
 - Existing pinned dependencies were reused through local worktree symlinks, without dependency/lockfile changes.
 
-Reproduction scripts and full logs live in `/mnt/zer0models/workspace/zer0/data/operations/sol-runs/20261021-prompt-rail/`: `measure.mjs`, `interactions.mjs`, `tests-final.log`, `mutation-full.log`, `mutation-rail.log`, `typecheck.log`, `lint.log`, `export-after.log`. The scripts start isolated Chromium and use only loopback static exports on ports 18778/18779. They do not restart Dash services or contact a phone.
+Reproduction scripts and full logs live in `$DASH_ZER0_ROOT/workspace/zer0/data/operations/sol-runs/20261021-prompt-rail/`: `measure.mjs`, `interactions.mjs`, `tests-final.log`, `mutation-full.log`, `mutation-rail.log`, `typecheck.log`, `lint.log`, `export-after.log`. The scripts start isolated Chromium and use only loopback static exports on ports 18778/18779. They do not restart Dash services or contact a phone.
 
 See [research, design and explicit omissions](../../design/PROMPT-RAIL.md). Generated smol summaries, true duration/tool/change telemetry and host-file opening are not implemented; the cached excerpt fallback is shipped rather than a fabricated integration.

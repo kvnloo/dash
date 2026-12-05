@@ -123,7 +123,7 @@ export async function collectOrchestra(hosts: HostInfo[], hours = 24, now = Date
     const changedAt = Date.parse(stamp);
     if (active !== "active" && (!Number.isFinite(changedAt) || changedAt < now - hours * 3600000)) continue;
     const command = run(["systemctl", "--user", "show", unit, "--property=ExecStart", "--value"]);
-    const runDir = command.match(/--query-file (\/mnt\/zer0models\/workspace\/zer0\/data\/operations\/sol-runs\/[^\s;]+)\/PROMPT.txt/)?.[1];
+    const runDir = command.match(/--query-file (\S*\/sol-runs\/[^\s;]+)\/PROMPT.txt/)?.[1];
     const meta = runDir ? json(join(runDir, "metadata.json")) : undefined;
     const parent = record(meta) ? text(meta.parent_session_id) : "";
     sessions.push({ id: unit, title: unit.replace(/^sol-|\.service$/g, ""), hostId: local, harness: "sol", delegated: true, parent: (parent ? sessions.find(s => s.sessionId === parent)?.id ?? parent : "orchestrator"), state: active === "failed" ? "failing" : active === "active" ? "live" : "done", reason: `systemd unit ${active ?? "unknown"}`, action: active === "failed" ? "Inspect run.log and unit failure" : undefined, cwd: runDir, touched: [], updatedAt: active === "active" ? now : changedAt, provenance: [unit, ...(runDir ? [runDir] : [])] });

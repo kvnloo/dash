@@ -12,11 +12,13 @@ Later, the bridge can serve the same shape (see app/src/trace/source.ts).
 import collections
 import datetime as dt
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PROTO = Path('/mnt/zer0models/workspace/zer0/products/dash/.worktrees/agent-trace/docs/design/agent-trace/data')
+# The agent-trace prototype's data dir; override with $DASH_TRACE_DATA (see .env.example).
+PROTO = Path(os.environ.get('DASH_TRACE_DATA') or ROOT / 'docs/design/agent-trace/data')
 TRACE = Path(sys.argv[1]) if len(sys.argv) > 1 else PROTO / 'trace-r3.json'
 INTERP = Path(sys.argv[2]) if len(sys.argv) > 2 else PROTO / 'interpretations-r3.json'
 OUT = ROOT / 'app/src/trace/snapshot.json'

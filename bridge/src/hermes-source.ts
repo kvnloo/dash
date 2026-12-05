@@ -4,10 +4,10 @@ import { join } from "node:path";
 
 /**
  * Hermes source checkout for the bridge's Python helpers (hermes-live.py, hermes-steer.py,
- * context-compact.py). They fell back to groot's `/workspace/hermes-home/hermes-agent`, so on any
+ * context-compact.py). They fell back to one Linux host's `/workspace/hermes-home/hermes-agent`, so on any
  * other host every gateway follow-up failed with "Hermes runtime unavailable" (#498).
- * Order: explicit DASH_HERMES_SOURCE, then `~/.hermes/hermes-agent` (groot links ~/.hermes there),
- * then the old groot path.
+ * Order: explicit DASH_HERMES_SOURCE, then `~/.hermes/hermes-agent` (set it in .env.local or link ~/.hermes there),
+ * then the legacy `/workspace` path.
  */
 export function hermesSourceDir(env: Record<string, string | undefined> = process.env, exists: (path: string) => boolean = existsSync): string | undefined {
   const explicit = env.DASH_HERMES_SOURCE?.trim();

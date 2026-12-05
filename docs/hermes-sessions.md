@@ -221,7 +221,7 @@ Do not inherit another profile's Hermes credentials. For API-only hosts with key
 stored outside `.env`, set a host environment mapping (URLs must be loopback HTTP):
 
 ```sh
-export DASH_HERMES_APIS='{"clean":{"url":"http://127.0.0.1:8643","keyFile":"/mnt/zer0models/workspace/zer0/products/garden_room/data/voice/.hermes-api-key"}}'
+export DASH_HERMES_APIS='{"clean":{"url":"http://127.0.0.1:8643","keyFile":"$DASH_ZER0_ROOT/workspace/zer0/products/garden_room/data/voice/.hermes-api-key"}}'
 ```
 
 This reuses the existing garden clean host. It does not expose port 8643 or its
@@ -259,7 +259,7 @@ was unbound again after the proof. Counts/IDs naturally change as the owner chat
    code; a bridge-only restart cannot update the phone's reconciliation code.
 2. Confirm the listener with `ss -ltnp '( sport = :4747 )'`. At proof time it was
    PID **1883422**, `bun index.ts`, cwd
-   `/mnt/zer0models/workspace/zer0/products/dash/.worktrees/approvals-gate/bridge`.
+   `$DASH_ZER0_ROOT/workspace/zer0/products/dash/.worktrees/approvals-gate/bridge`.
    There was no `dash-pair.service`. Do not assume the same PID later.
 3. Stop only that verified bridge PID with `kill -TERM <verified-pid>`. Wait for
    port 4747 to be unbound. Leave Metro and all Hermes/garden services alone.
@@ -269,15 +269,15 @@ was unbound again after the proof. Counts/IDs naturally change as the owner chat
    ```sh
    DASH_HOST=<tailnet-ip> DASH_PORT=4747 \
    DASH_GATE_ENABLED=1 DASH_GATE_LIVE=0 DASH_GATE_OWNER_DECISIONS=1 \
-   DASH_CREDENTIAL_DIR=/home/kvn/.dash \
-   DASH_HERMES_APIS='{"clean":{"url":"http://127.0.0.1:8643","keyFile":"/mnt/zer0models/workspace/zer0/products/garden_room/data/voice/.hermes-api-key"}}' \
+   DASH_CREDENTIAL_DIR=$HOME/.dash \
+   DASH_HERMES_APIS='{"clean":{"url":"http://127.0.0.1:8643","keyFile":"$DASH_ZER0_ROOT/workspace/zer0/products/garden_room/data/voice/.hermes-api-key"}}' \
    bun index.ts
    ```
 
    Use the operator's existing tracked process runner. Do not create another
    listener or re-enroll the phone. The command contains a key-file **path**, not
    its value. Keep any other existing nonsecret bridge settings unchanged.
-5. Read `/roster` with the existing `/home/kvn/.dash/token` loaded privately into
+5. Read `/roster` with the existing `$HOME/.dash/token` loaded privately into
    an Authorization header. Verify the exact owner ID and title above. Reload
    Expo Go after Metro serves the combined app. Open that chat; its profile and
    recent history should appear, and old OMP chats should say ended. No re-pair.

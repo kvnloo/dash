@@ -1,6 +1,6 @@
 ---
 name: verify-dash
-description: "The only way to test Dash (Expo app + Bun bridge): drive the real web app against a real isolated bridge and a scripted fixture agent using the e2e tester army (e2e/mbp-army, Playwright) on a private headless Sway on the MBP, then capture its evidence and receipt. Use it before you claim any Dash app, bridge or protocol change works, when you review or merge a Dash PR, or when you add a feature (add its army spec). Never use native_journeys, ad-hoc scripts, unit tests or the owner's phone as proof."
+description: "The only way to test Dash (Expo app + Bun bridge): drive the real web app against a real isolated bridge and a scripted fixture agent using the e2e tester army (e2e/mbp-army, Playwright) on a private headless Sway on the laptop, then capture its evidence and receipt. Use it before you claim any Dash app, bridge or protocol change works, when you review or merge a Dash PR, or when you add a feature (add its army spec). Never use native_journeys, ad-hoc scripts, unit tests or the owner's phone as proof."
 ---
 
 # Verify Dash with the tester army
@@ -13,7 +13,7 @@ The army is a Playwright suite in `e2e/mbp-army`. Each test gets:
 - Its own real Bun bridge (`bridge/index.ts`), with a temporary HOME, a loopback port, a PID namespace (bwrap) and the gate enabled in dry-run mode.
 - The scripted ACP agent `e2e/mbp-army/fixture-agent.ts`, which stands in for `omp` and `hermes`.
 
-It never uses route mocks, store seeding, live services, real credentials, the physical display or a phone. On the MBP it runs headed Chromium inside a private headless Sway. `e2e/mbp-army/README.md` is the army's own reference.
+It never uses route mocks, store seeding, live services, real credentials, the physical display or a phone. On the laptop it runs headed Chromium inside a private headless Sway. `e2e/mbp-army/README.md` is the army's own reference.
 
 The runner is Playwright test (`node node_modules/playwright/cli.js test`), already a root devDependency. `@testerarmy/e2e` on npm only provides hosted Kernel/Limrun engines for the `e2e` runner. Those engines need paid API keys, and Dash does not use it. Adopting it is an owner decision.
 
@@ -145,6 +145,6 @@ None of these count as Dash testing or proof. Do not run them to verify, and do 
   - curl or WebSocket pokes at a bridge.
   - A Metro or Expo dev server you click through by hand.
 - **Unit tests as proof:** `bun test`, `bun run test:unit`, mutation scores and typecheck or lint are hygiene. They never show that a feature works.
-- **The owner's S25 and the live app:** no adb, no screenshots, no installs, no UI driving, no notifications to test with. The same goes for the owner's live bridge and agent homes on any host. Never restart the live groot bridge.
+- **The owner's S25 and the live app:** no adb, no screenshots, no installs, no UI driving, no notifications to test with. The same goes for the owner's live bridge and agent homes on any host. Never restart the live the Linux host bridge.
 - **The physical display:** never `/run/user/<uid>` and never the owner's compositor.
 - **Weakened specs:** no `test.only`, no `test.skip` without a reason, no retries, no loosening assertions, and no deleting a failing test to get green.

@@ -49,9 +49,9 @@ const childRows = (page: Page, parent: string) => page.locator('[data-testid^="t
 }, parent);
 
 // DA-045 (#638): a computer host expands one kind per level, Host > Harness > Profile > Chat.
-// The fixture seeds a named Hermes profile `poteto` (own SessionDB, two chats) beside the default one.
+// The fixture seeds a named Hermes profile `alpha` (own SessionDB, two chats) beside the default one.
 test.describe('computer host tree', () => {
- test.use({bridgeOptions:{rosterHost:'studio',finishedSessions:true,hermesProfiles:['poteto']}});
+ test.use({bridgeOptions:{rosterHost:'studio',finishedSessions:true,hermesProfiles:['alpha']}});
 
  test('expanding a computer host shows harnesses, then Hermes profiles, then chats, one kind per level', async ({page,bridge},info) => {
   await pair(page,bridge);
@@ -70,21 +70,21 @@ test.describe('computer host tree', () => {
   const hermes=page.getByTestId('tree-row-studio:harness:hermes');
   await hermes.click({noWaitAfter:true});
   await expect(hermes).toHaveAttribute('aria-expanded','true');
-  await expect.poll(() => childRows(page,'studio:harness:hermes'),{timeout:20000}).toEqual(expect.arrayContaining(['studio:hermes:profile:poteto','studio:hermes:profile:default']));
+  await expect.poll(() => childRows(page,'studio:harness:hermes'),{timeout:20000}).toEqual(expect.arrayContaining(['studio:hermes:profile:alpha','studio:hermes:profile:default']));
   expect((await childRows(page,'studio:harness:hermes')).filter(id => id.startsWith('studio:session:'))).toEqual([]);
-  const poteto=page.getByTestId('tree-row-studio:hermes:profile:poteto');
-  await expect(poteto).toContainText('poteto');
-  await expect(poteto).toContainText('2 chats');
+  const alpha=page.getByTestId('tree-row-studio:hermes:profile:alpha');
+  await expect(alpha).toContainText('alpha');
+  await expect(alpha).toContainText('2 chats');
 
-  // Level 4: poteto's own chats, and only them.
-  await poteto.click({noWaitAfter:true});
-  await expect(poteto).toHaveAttribute('aria-expanded','true');
-  const one='studio:session:hermes:session:poteto:army-poteto-one', two='studio:session:hermes:session:poteto:army-poteto-two';
-  await expect.poll(() => childRows(page,'studio:hermes:profile:poteto'),{timeout:20000}).toEqual([one,two]);
-  await expect(page.getByTestId('tree-row-'+one)).toContainText('ARMY poteto chat one');
-  await expect(page.getByTestId('tree-row-'+two)).toContainText('ARMY poteto chat two');
+  // Level 4: alpha's own chats, and only them.
+  await alpha.click({noWaitAfter:true});
+  await expect(alpha).toHaveAttribute('aria-expanded','true');
+  const one='studio:session:hermes:session:alpha:army-alpha-one', two='studio:session:hermes:session:alpha:army-alpha-two';
+  await expect.poll(() => childRows(page,'studio:hermes:profile:alpha'),{timeout:20000}).toEqual([one,two]);
+  await expect(page.getByTestId('tree-row-'+one)).toContainText('ARMY alpha chat one');
+  await expect(page.getByTestId('tree-row-'+two)).toContainText('ARMY alpha chat two');
   expect(await childRows(page,'studio:harness:hermes')).not.toContain(one);
-  // The default profile's native chat stays under default, not poteto.
+  // The default profile's native chat stays under default, not alpha.
   await page.getByTestId('tree-row-studio:hermes:profile:default').click({noWaitAfter:true});
   await expect.poll(() => childRows(page,'studio:hermes:profile:default'),{timeout:20000}).toContain('studio:session:hermes:session:default:army-fixture-session');
 
