@@ -87,6 +87,15 @@ function generatedReply(prompt: string, links: string[] = []): string | null {
  if (prompt.includes('ARMY_OPENUI_JSON')) return '```openui\n{"version":1,"components":[{"type":"card","title":"ARMY legacy OpenUI","text":"ARMY JSON alias still renders"}]}\n```';
  return null;
 }
+// ARMY_ACP_MODEL_CONFIG=1: omp's ACP shape (omp 19). The model is a `configOptions` select
+// (`id: "model"`), set through session/set_config_option; session/set_model is not implemented.
+const modelConfig = process.env.ARMY_ACP_MODEL_CONFIG === '1';
+const modelChoices = ['army/default-model','army/custom-model','google/gemini-3.5-flash-lite'];
+let currentModel = 'army/default-model';
+const configOptions = () => [
+ {id:'mode',name:'Mode',type:'select',currentValue:'default',options:[{value:'default',name:'Default'},{value:'plan',name:'Plan'}]},
+ {id:'model',name:'Model',type:'select',currentValue:currentModel,options:modelChoices.map(value=>({value,name:value,description:value}))},
+];
 let active: unknown;
 createInterface({input:process.stdin}).on('line', line => {
  const value:unknown = JSON.parse(line);
@@ -102,8 +111,16 @@ createInterface({input:process.stdin}).on('line', line => {
   return;
  }
  if (r.method === 'initialize') reply({protocolVersion:1,agentCapabilities:{loadSession:true,...(agent==='claude'?{sessionCapabilities:{resume:{}}}:{})},authMethods:[]});
- else if (r.method === 'session/new') {calls(r.method,r.params);reply({sessionId});}
- else if (r.method === 'session/load' || (r.method === 'session/resume' && agent === 'claude')) {calls(r.method,r.params);if(isRecord(r.params)&&typeof r.params.sessionId==='string')sessionId=r.params.sessionId;reply({});}
+ else if (r.method === 'session/new') {calls(r.method,r.params);reply(modelConfig?{sessionId,configOptions:configOptions()}:{sessionId});}
+ else if (r.method === 'session/load' || (r.method === 'session/resume' && agent === 'claude')) {calls(r.method,r.params);if(isRecord(r.params)&&typeof r.params.sessionId==='string')sessionId=r.params.sessionId;reply(modelConfig?{configOptions:configOptions()}:{});}
+ else if (modelConfig && r.method === 'session/set_model') {calls(r.method,r.params);send({jsonrpc:'2.0',id:r.id,error:{code:-32603,message:'Internal error',data:{details:'Unknown ACP ext method: session/set_model'}}});}
+ else if (modelConfig && r.method === 'session/set_config_option') {
+  const p=isRecord(r.params)?r.params:{};
+  const value=typeof p.value==='string'?p.value:'';
+  try{appendFileSync(join(process.env.HOME || '.', 'army-acp-calls.jsonl'),JSON.stringify({agent,method:r.method,sessionId:p.sessionId,configId:p.configId,modelId:p.configId==='model'?value:undefined})+'\n');}catch{/* evidence only */}
+  if (p.configId !== 'model' || !modelChoices.includes(value)) send({jsonrpc:'2.0',id:r.id,error:{code:-32603,message:'Internal error',data:{details:'Unknown ACP model: '+value}}});
+  else {currentModel=value;turnLog('model', value);reply({configOptions:configOptions()});}
+ }
  else if (r.method === 'session/set_model') {
   calls(r.method,r.params);
   const modelId=isRecord(r.params)?r.params.modelId:undefined;
@@ -142,7 +159,7 @@ createInterface({input:process.stdin}).on('line', line => {
   const generated = longReply ?? chatLinks ?? generatedReply(text, links);
   const split = generated?.indexOf('\n');
   const prefix = longReply ? longReply.slice(0, 8500) : generated && split !== undefined ? generated.slice(0, split + 1) : 'ARMY_STREAM_BEGIN ';
-  const answer = () => { clearInterval(ticker); ticker = undefined; turnLog('end', text); update((generated ? generated.slice(prefix.length) : replyTag + text.slice(0,220)) + (text.includes('ARMY_LEADING_BREAK') ? '\n' : '')); reply({stopReason:'end_turn'}); };
+  const answer = () => { clearInterval(ticker); ticker = undefined; turnLog('end', text); update((generated ? generated.slice(prefix.length) : replyTag + text.slice(0,220) + (modelConfig ? ' ARMY_RAN_ON ' + currentModel : '')) + (text.includes('ARMY_LEADING_BREAK') ? '\n' : '')); reply({stopReason:'end_turn'}); };
   if (text.includes('ARMY_PERMISSION')) {
    const rpcId = `army-permission-${process.pid}-${Date.now()}`;
    pendingPermission = {rpcId, settle: outcome => {
