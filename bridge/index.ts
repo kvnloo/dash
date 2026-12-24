@@ -94,7 +94,7 @@ import {
   turnTimeoutMs,
   waitForExitOrTimeout,
 } from "./src/turn-safety";
-import { speechAvailable, transcribe, warmup } from "./speech";
+import { speechAvailable, transcribe } from "./speech";
 import { AttachmentError, AttachmentStore, promptWithAttachments, type StoredAttachment } from "./src/attachments";
 import { createFilesHttpHandler } from "./src/files-http";
 import { compactionEnabled, contextHttp } from "./src/context-http";
@@ -1460,13 +1460,8 @@ const agents = harnessList()
   .join("  ");
 
 const speech = speechAvailable();
-if (speech.ok) {
-  // Loading the model costs ~13s. Pay it now so the first spoken turn isn't the slow one.
-  void warmup().then(
-    () => log("speech.ready", {}),
-    (error: unknown) => log("speech.warmup_failed", { error: String(error), rssBytes: process.memoryUsage().rss }),
-  );
-}
+// The speech model (~640 MB) loads on the first spoken turn, not at startup: transcribe()
+// already awaits load(), and a standby bridge may never hear one.
 
 process.stderr.write(
   [
@@ -1476,7 +1471,7 @@ process.stderr.write(
     `  computer      ${HOST_NAME}`,
     `  cwd           ${DEFAULT_CWD}`,
     `  agents        ${agents}`,
-    `  voice         ${speech.ok ? "loading model…" : `unavailable — ${speech.reason ?? "not set up"}`}`,
+    `  voice         ${speech.ok ? "ready (model loads on first use)" : `unavailable — ${speech.reason ?? "not set up"}`}`,
     "",
     `  pairing       authenticated bootstrap; see bridge/PAIRING.md`,
     "",

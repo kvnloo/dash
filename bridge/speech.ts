@@ -141,13 +141,6 @@ function enqueue<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** Load the model once in the worker so the first recording has no cold-start. */
-export function warmup(): Promise<void> {
-  return enqueue(async () => {
-    await callWorker({ id: ++nextId, op: "warmup" });
-  });
-}
-
 async function transcode(input: string, output: string): Promise<void> {
   const proc = Bun.spawn(
     ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", input,
